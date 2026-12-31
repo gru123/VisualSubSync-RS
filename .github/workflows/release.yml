@@ -38,7 +38,7 @@ jobs:
           [
             {"os": "windows-2022", "platform": "windows-x64", "arch": "x64", "host": "x86_64-pc-windows-msvc"},
             {"os": "windows-11-arm", "platform": "windows-arm64", "arch": "arm64", "host": "aarch64-pc-windows-msvc"},
-            {"os": "macos-15", "platform": "macos-arm64", "arch": "arm64", "host": "aarch64-apple-darwin"},
+            {"os": "macos-26", "platform": "macos-arm64", "arch": "arm64", "host": "aarch64-apple-darwin"},
             {"os": "macos-15-intel", "platform": "macos-x64", "arch": "x64", "host": "x86_64-apple-darwin"},
             {"os": "ubuntu-24.04", "platform": "linux-x64", "arch": "x64", "host": "x86_64-unknown-linux-gnu"},
             {"os": "ubuntu-24.04-arm", "platform": "linux-arm64", "arch": "arm64", "host": "aarch64-unknown-linux-gnu"}
@@ -118,23 +118,8 @@ jobs:
           compression-level: 0
           retention-days: 7
 
-  sources:
-    needs: plan
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - run: bash .github/media-sources.sh
-      - uses: actions/upload-artifact@v4
-        with:
-          name: release-media-sources
-          path: out/*.tar.gz
-          if-no-files-found: error
-          retention-days: 7
-
   publish:
-    needs: [build, sources]
+    needs: build
     if: github.event_name == 'push' || inputs.tag != ''
     runs-on: ubuntu-24.04
     permissions:
@@ -155,13 +140,17 @@ jobs:
           [[ "$TAG" =~ ^v[0-9]+([.][0-9]+)*(-[a-zA-Z0-9.-]+)?$ ]]
           cd out
           files=(VisualSubSync-RS-{windows-{x64,arm64}.zip,windows-x64-setup.exe,{macos,linux}-{x64,arm64}.tar.gz,linux-x64.flatpak})
-          for component in ffmpeg-win64 ffmpeg-linux-winarm64 ffmpeg-recipes mpv mpv-recipes; do
-            matches=("$component"-[0-9a-f]*.tar.gz)
-            [[ ${#matches[@]} == 1 && "${matches[0]}" =~ ^${component}-[0-9a-f]{40}\.tar\.gz$ ]]
-            files+=("${matches[0]}")
-          done
           for f in "${files[@]}"; do test -s "$f"; done
-          sha256sum "${files[@]}" > SHA256SUMS
+          {
+            echo "Build $GITHUB_SHA. See [system requirements](https://github.com/$GH_REPO/blob/$GITHUB_SHA/README.md#releases)."
+            echo
+            echo '<details><summary>SHA-256</summary>'
+            echo
+            echo '```'
+            sha256sum "${files[@]}"
+            echo '```'
+            echo '</details>'
+          } > notes.md
           flags=()
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then
             flags+=(--verify-tag)
@@ -169,5 +158,5 @@ jobs:
             echo "Use a fresh tag for a manual release"; exit 1
           fi
           if [[ "$TAG" == *-* ]]; then flags+=(--prerelease); fi
-          gh release create "$TAG" --target "$GITHUB_SHA" --draft "${flags[@]}" --title "VisualSubSync RS $TAG" --notes "Build $GITHUB_SHA. See README.md for system requirements." "${files[@]}" SHA256SUMS
+          gh release create "$TAG" --target "$GITHUB_SHA" --draft "${flags[@]}" --title "VisualSubSync RS $TAG" --notes-file notes.md "${files[@]}"
           gh release edit "$TAG" --draft=false

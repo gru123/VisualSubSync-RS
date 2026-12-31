@@ -21,7 +21,7 @@ Check any translated upstream source and outside contributions file by file. Col
 
 ## Media source snapshots
 
-Run `bash .github/media-sources.sh` to fetch the same five upstream archives as the release workflow. The filenames contain the full Git commits. These are partial sources.
+These references document upstream revisions. Releases contain the application packages and GitHub-generated RS source archives.
 
 | Binary | Revision evidence | Outstanding checks |
 | --- | --- | --- |
