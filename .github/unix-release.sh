@@ -3,6 +3,7 @@ set -euo pipefail
 platform=$1
 bash .github/package.sh
 mkdir -p package/bin out
+cp -R package/jsplugin package/bin/
 cp target/release/vss-dark package/bin/
 case "$platform" in
   linux-x64)

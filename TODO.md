@@ -1,5 +1,6 @@
 # VisualSubSync RS — Development checklist
 
+- ✅ Load stock VSS scripts from files with local overrides and collect five pinned media source snapshots for release checks.
 - ✅ Include plugin source copies, component licenses and Windows mpv notices. Open the license folder from About.
 - [ ] Verify and supply corresponding source for the exact FFmpeg and Windows libmpv builds, including dependencies and build scripts.
 - ✅ Replace the legacy VisualSubSync artwork with an original RS icon for the editor, Windows installer and Flatpak.

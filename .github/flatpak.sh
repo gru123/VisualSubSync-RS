@@ -8,7 +8,7 @@ flatpak build-init flatpak-app "$id" org.freedesktop.Sdk org.freedesktop.Platfor
 base=flatpak-app/files
 install -Dm644 resources/vss.svg "$base/share/icons/hicolor/scalable/apps/$id.svg"
 mkdir -p "$base/bin" "$base/share/applications" "$base/share/doc/$id"
-cp package/bin/* "$base/bin/"
+cp -R package/bin/* "$base/bin/"
 cp -R package/{LICENSE,*.md,*.txt,docs,jsplugin,locales,licenses,resources} "$base/share/doc/$id/"
 cat > "$base/share/applications/$id.desktop" <<DESKTOP
 [Desktop Entry]

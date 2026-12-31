@@ -4,49 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 type Scripts = BTreeMap<String, String>;
 pub(super) fn originals() -> Scripts {
-    let mut list = Scripts::new();
-    macro_rules! bundled {
-        ($($path:literal),*) => { $(list.insert($path.to_owned(),include_str!(concat!("../jsplugin/",$path)).to_owned());)* };
-    }
-    bundled!(
-        "anti_blink.js",
-        "case.js",
-        "common_errors.js",
-        "dialog.js",
-        "duration.js",
-        "filter_inside.js",
-        "flashing.js",
-        "general/action_frame_adjustment.js",
-        "general/action_itasa.js",
-        "general/action_nixxo.js",
-        "general/action_resync.js",
-        "general/action_split_at_cursor.js",
-        "general/action_text_tools.js",
-        "general/action_extend.js",
-        "general/action_move_to_audio_cursor.js",
-        "general/action_quick_stats.js",
-        "greek_typo.js",
-        "itasa_typos_kickaha.js",
-        "itasa_zplit_kickaha.js",
-        "line.js",
-        "overlapping.js",
-        "safe_merge.js",
-        "scene_change.js",
-        "series_of_fast_subtitles.js",
-        "series_of_scene_changes.js",
-        "speed.js",
-        "spelling_common_errors_french.js",
-        "sticky_blank.js",
-        "style_french.js",
-        "tag.js",
-        "too_long_line.js",
-        "too_many_lines.js",
-        "tu_vous_french.js",
-        "typography.js",
-        "un-closed_tags.js",
-        "vo_timing.js"
-    );
-    list
+    plugin_files::bundle().checks.clone()
 }
 pub fn scripts() -> (Scripts, BTreeSet<String>) {
     let mut local_files = BTreeSet::new();
@@ -292,8 +250,7 @@ impl Editor {
                 "AspectRatio":self.streams.aspect,"TenBit":self.streams.video_10bit,"AudioTrack":self.track+1,
                 "Channels":self.streams.audio.get(self.track).and_then(|a|a.channels)},
             "rules":{"MinimumBlank":r.gap_ms(ratio),"MinimumDuration":r.timing(ratio).map_or(r.min_ms, |nf| nf.minimum_ms(japanese)),"MaximumDuration":limits.max,"CpsTarget":limits.cps,"RsTargetIndex":3,"RsTargetX100":if self.prefs.js.rs23{2300}else{2000}},
-            "colors":self.prefs.js.colors,"params":params,"libs":{"common.js":include_str!("../jsplugin/common/common.js"),"tools.js":include_str!("../jsplugin/common/tools.js"),
-                "itasa.js":include_str!("../jsplugin/common/itasa.js"),"difflib.js":include_str!("../jsplugin/common/difflib.js")}
+            "colors":self.prefs.js.colors,"params":params,"libs":&plugin_files::bundle().libraries
         })
     }
     fn same_input(&self, input: &str, cx: &App) -> bool {

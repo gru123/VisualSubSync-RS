@@ -2,6 +2,8 @@
 
 In **Preferences → JS plugins**, enable the scripts you need and click **OK**. **Tools → Error report** runs the enabled checks and lists registered actions. You can also use the checked-page icon beside the clock or assign a shortcut in each work mode. See the [API reference](API.en.txt) for details.
 
+Keep the **jsplugin** directory next to the executable, including inside **bin** for Unix release archives. RS reads the stock scripts once at startup. User overrides take priority. Restart after replacing stock files. Cargo builds in their original target directory can use the checkout. The Netflix check remains part of RS.
+
 ## Languages and conflicts
 
 Select a script, including a disabled one, and click **Change…** beside **Languages**. Choose the script defaults, all languages, only selected languages or all except selected languages. Search by name or code and select multiple entries. An empty inclusion list disables the script everywhere. Confirm both dialogs. RS stores the selection by filename so it survives script updates.
@@ -85,7 +87,7 @@ QuickJS receives an isolated copy. RS validates edits after each action or fix a
 - `VSSCore` provides `GetFirst`, `GetNext`, `GetPrevious`, `GetSubCount`, `GetSubAt`, `GetFirstSelected`, `GetNextSelected`, `GetVOCount`, `GetVOAt`, `GetAudioCursorPosition`, `GetTextSelectionStart`, `GetTextSelectionLength`, `GetTargetLanguage`, `GetPluginParamValue`, `RegisterJavascriptAction` and `DeleteSubtitle`. Text positions use UTF-16 and CRLF. `MeasureStringWidth` uses the RS measurement font on Windows and an approximation elsewhere.
 - `GetSubAt(0)` returns the first subtitle with `Index` 1. `DeleteSubtitle` uses one-based numbers. Properties include `Start`, `Stop`, `Text`, `StrippedText`, `Actor`, `Style` and `DurationMs`. Format and mode permitting, scripts may change text, start, end and actor.
 - `SceneChange` exposes `Visible`, `StartOffset`, `StopOffset`, `FilterOffset`, `GetCount`, `GetAt`, `GetNext`, `GetPrevious` and `Contains`. Bounds are inclusive. Missing times return −1.
-- `LoadScript` exposes embedded common libraries. `ScriptLog` logs messages. Actions use `onExecute`. JS shortcuts cannot override RS bindings. Rust handles UI columns and events.
+- `LoadScript` exposes the packaged common libraries. `ScriptLog` logs messages. Actions use `onExecute`. JS shortcuts cannot override RS bindings. Rust handles UI columns and events.
 
 Set defaults in `params.json` beside user scripts. Match the exact plugin Name and JS parameter. This example allows a 350 ms delay against the original.
 

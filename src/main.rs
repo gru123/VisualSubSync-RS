@@ -33,6 +33,7 @@ mod movie_clip;
 mod mpv;
 mod native;
 mod nf;
+mod plugin_files;
 mod plugin_params;
 mod plugin_rules;
 mod report_choices;
@@ -2313,7 +2314,10 @@ fn main() {
             Theme::change(ThemeMode::Dark, None, cx);
             let settings = cx
                 .background_executor()
-                .spawn(async { preferences::StartupSettings::read() });
+                .spawn(async {
+                    plugin_files::bundle();
+                    preferences::StartupSettings::read()
+                });
             cx.spawn(async move |cx| {
                 let prefs = settings.await;
                 cx.update(|cx| {
@@ -2382,13 +2386,13 @@ mod tests {
             .unwrap();
         cx.update_window(handle, |_, w, cx| {
             editor.update(cx, |this, cx| {
-                this.nav.project = Some("Example_Å.vssprj".into());
+                this.nav.project = Some("Frusna_vägar.vssprj".into());
                 this.dirty = true;
                 w.focus(&this.list_focus, cx);
                 cx.notify();
             });
             w.render_frame(cx);
-            assert_eq!(editor.read(cx).caption, "Example_Å •");
+            assert_eq!(editor.read(cx).caption, "Frusna_vägar •");
             for (key, index) in [("f10", 0), ("right", 1), ("left", 0), ("left", 6)] {
                 w.press(key, cx);
                 gpui_kit::component::menu::PopupMenu::begin_menu_bounds();

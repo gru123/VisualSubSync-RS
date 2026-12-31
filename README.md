@@ -41,7 +41,7 @@ See the [development checklist](TODO.md) for completed work and pending platform
 ## Releases
 Open **Help → About** and click the MIT link for [component licenses](docs/licenses.md). See the [distribution review](docs/license-audit.md) before publishing binaries.
 
-**Actions → Release packages** builds six native binaries and eight distribution packages. Leave the tag empty to check one platform or all platforms without publishing. Windows ARM64 uses LLVM libclang to generate QuickJS bindings. Enter a fresh tag such as `v0.1.0-beta.1` to publish the selected revision, or push a version tag such as `v0.1.0`. A hyphenated tag marks a prerelease. The workflow checks all eight files, generates `SHA256SUMS`, uploads to a draft and publishes only after all uploads succeed. Existing releases are never overwritten. Review redistribution rights for the application, linked dependencies and bundled tools before tagging.
+**Actions → Release packages** builds six native binaries and eight distribution packages. Leave the tag empty to check one platform or all platforms without publishing. Windows ARM64 uses LLVM libclang to generate QuickJS bindings. Enter a fresh tag such as `v0.1.0-beta.1` to publish the selected revision, or push a version tag such as `v0.1.0`. A hyphenated tag marks a prerelease. The workflow checks eight packages and five [upstream source snapshots](docs/license-audit.md), generates `SHA256SUMS`, uploads to a draft and publishes only after all uploads succeed. Existing releases are never overwritten. Review redistribution rights for the application, linked dependencies and bundled tools before tagging.
 
 | System | Downloads | Runtime requirements |
 |---|---|---|
@@ -66,7 +66,7 @@ flatpak run io.github.gru123.VisualSubSyncRS
 
 ## Tester builds
 
-In **Actions → Tester builds → Run workflow**, select a branch and start the three native release builds together. The Windows and Unix workflows also run independently. For a Mac-only build, run **Linux and macOS preview** and select **Build only the Apple Silicon package**. Regular branch pushes do not trigger builds. Download the matching artifact within 14 days. Each includes the revision, license and documentation. Interface translations, JS checks, Hunspell and speech helper scripts are compiled into the editor.
+In **Actions → Tester builds → Run workflow**, select a branch and start the three native release builds together. The Windows and Unix workflows also run independently. For a Mac-only build, run **Linux and macOS preview** and select **Build only the Apple Silicon package**. Regular branch pushes do not trigger builds. Download the matching artifact within 14 days. Each includes the revision, license and documentation. Keep the jsplugin folder next to the executable. It contains the stock checks, actions and shared JavaScript libraries. Interface translations, Hunspell and speech helper scripts are compiled into the editor.
 
 Public workflow artifacts are accessible to signed-in GitHub users. Extract the entire ZIP. On Linux and macOS also extract the inner archive with `tar -xzf vss-rs-*.tar.gz` in a new directory containing only the selected archive.
 

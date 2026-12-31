@@ -14,6 +14,6 @@ In **Help → About**, click the MIT and third-party licenses link to open the i
 | Windows Vulkan loader | VulkanRT-License.txt | [LunarG](https://vulkan.lunarg.com/) |
 | Windows libmpv | mpv/Copyright, LICENSE.GPL, LICENSE.LGPL and mpv-distribution.txt inside mpv | [mpv source revision](https://github.com/mpv-player/mpv/tree/afd386480c27e8556e9fdef503a9ca82ab754d4f) and [Windows build recipe](https://github.com/shinchiro/mpv-winbuild-cmake/tree/75033c1e5b207aee88d0c44a5839331ba64dfb5d) |
 
-The JavaScript files here are source copies of embedded scripts. Editing them does not change the running editor. Each script retains its own terms.
+The JavaScript files here are reference copies of the packaged scripts. The active scripts live in jsplugin next to the executable. Each script retains its own terms.
 
 The mpv notices describe both build modes. Including both texts does not establish that the Windows DLL qualifies for LGPL use. Distribution files identify binary downloads. They do not supply complete corresponding source for those binaries or their dependencies.

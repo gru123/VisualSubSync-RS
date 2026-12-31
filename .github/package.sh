@@ -6,6 +6,9 @@ cp resources/vss.svg package/resources/
 cp LICENSE README.md README.pl.md TODO.md package/
 cp docs/*.md package/docs/
 cp jsplugin/LICENSE jsplugin/README.md jsplugin/API*.txt package/jsplugin/
+cp jsplugin/*.js package/jsplugin/
+cp -R jsplugin/common jsplugin/general package/jsplugin/
+for script in jsplugin/*.js jsplugin/{common,general}/*.js; do cmp "$script" "package/$script"; done
 cp locales/README.md package/locales/
 printf '%s\n' "$GITHUB_SHA" > package/REVISION.txt
 mkdir -p package/licenses

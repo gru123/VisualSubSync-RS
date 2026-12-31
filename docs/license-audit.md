@@ -14,7 +14,19 @@ Check any translated upstream source and outside contributions file by file. Col
 
 ## Embedded and packaged material
 
-- Review [Baguette provenance](../jsplugin/README.md). The editor embeds scripts through src/plugins.rs. Five headers explicitly mention GPL v2 (filter_inside, safe_merge, style_french, tu_vous_french and vo_timing). Unlike common_errors.js, those headers do not expressly allow later versions. Obtain clarification or replace affected code if the grants do not permit the proposed distribution. Check scripts without individual grants too.
+- Review [Baguette provenance](../jsplugin/README.md). The editor reads 36 stock scripts and four libraries from separate files. QuickJS executes them in-process through the RS API. Separate files alone do not establish independent works. Five headers explicitly mention GPL v2 (filter_inside, safe_merge, style_french, tu_vous_french and vo_timing). Unlike common_errors.js, those headers do not expressly allow later versions. Obtain clarification or replace affected code if the grants do not permit the proposed distribution. Check scripts without individual grants too.
 - RS uses its own MIT-licensed icon (resources/vss.svg). Verify the toolbar SVGs and individual theme grants. Keep the jsdifflib BSD notice in binary packages.
 - Check the exact Windows libmpv builds, Vulkan loader and FFmpeg distributions on Windows and Linux including Flatpak. See [packaged notices](licenses.md). Verify build flags and arrange access to corresponding source and build scripts for covered binaries. A download URL for a binary alone is insufficient. Check macOS package contents separately.
 - After clearance, build all eight packages from one revision, inspect their notices and sources, verify checksums and publish the prerelease.
+
+## Media source snapshots
+
+Run `bash .github/media-sources.sh` to fetch the same five upstream archives as the release workflow. The filenames contain the full Git commits. These are partial sources.
+
+| Binary | Revision evidence | Outstanding checks |
+| --- | --- | --- |
+| Windows x64 FFmpeg | [Gyan 9.1](https://github.com/GyanD/codexffmpeg/releases/tag/9.1) identifies 74e4393595 | Obtain the exact build scripts, patches and external library sources. |
+| Windows ARM64 and Linux FFmpeg | [Build names](https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/tag/autobuild-2026-12-31-12-43) identify c9f829d653. Build repository tag points to f9657781b2. | Match the recipe to the run and recover dependency revisions. |
+| Windows libmpv | [Release](https://github.com/shinchiro/mpv-winbuild-cmake/releases/tag/20261210) identifies afd386480c and [workflow run](https://github.com/shinchiro/mpv-winbuild-cmake/actions/runs/48435676886) used 75033c1e5b. | The FFmpeg recipe enables GPL. Recover the exact FFmpeg and other dependency checkouts for both architectures. Do not assume the standalone FFmpeg revision applies inside libmpv. |
+
+Before distribution, verify the sources against the shipped builds, including dependencies and scripts controlling compilation and installation. See [GPLv2 section 3](https://www.gnu.org/licenses/old-licenses/gpl-2.0.html#section3) and [GPLv3 section 6](https://www.gnu.org/licenses/gpl-3.0.html#section6).
