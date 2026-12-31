@@ -1,0 +1,12 @@
+name: Tester builds
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    uses: ./.github/workflows/windows.yml
+  unix:
+    uses: ./.github/workflows/portable.yml

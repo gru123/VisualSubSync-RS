@@ -1,0 +1,158 @@
+VisualSubSync RS · JavaScript API 1
+Ctrl+F · Αναζήτηση
+
+VSSPlugin
+> Κανόνας ελέγχου. Η μηχανή καλεί τη HasError για κάθε υπότιτλο. Η προαιρετική FixError διορθώνει κατόπιν αιτήματος.
+Name — Όνομα κανόνα στις προτιμήσεις και στην αναφορά. Κρατήστε το σταθερό ως κλειδί για παραμέτρους και χρώμα.
+Description — Περιγράψτε τι ανιχνεύει, πότε αναφέρει σφάλμα και τι διορθώνει αυτόματα.
+Color — Προεπιλεγμένο χρώμα αναφοράς ως αριθμός 0xRRGGBB, π.χ. 0x4488FF. Προηγούνται οι προτιμήσεις.
+Message — Μήνυμα όταν η HasError επιστρέφει true. Για μετρήσεις επιστρέψτε συμβολοσειρά απευθείας από τη HasError.
+Languages — Γλώσσες στόχου, π.χ. ["pl", "cs"]. Η σύγκριση χρησιμοποιεί τον βασικό κωδικό λεξικού (pl_PL αντιστοιχεί στο pl). Παράλειψη ή [] για όλες. Προηγούνται οι ρυθμίσεις χρήστη.
+ExcludedLanguages — Εξαιρέσεις όπως ["fr", "it"] υπερισχύουν του Languages. Η επιλογή «Όλες οι γλώσσες» αγνοεί και τις δύο λίστες.
+ConflictsWith — Αρχεία προσθέτων, π.χ. ["typography.js"]. Αρκεί μία δήλωση διένεξης. Αν ισχύουν και τα δύο, επιλέξτε ένα. Οι χειροκίνητες δοκιμές εκτελούνται χωριστά.
+HasError(CurrentSub, PreviousSub, NextSub) — Ελέγχει έναν υπότιτλο. Επιστρέψτε κενή συμβολοσειρά ή false χωρίς σφάλμα, περιγραφή για την αναφορά ή true για Message. Επανέλεγχος πριν τη διόρθωση.
+FixError(CurrentSub, PreviousSub, NextSub) — Προαιρετική διόρθωση. Αλλάξτε Text, Actor, Start ή Stop απευθείας στον υπότιτλο. Η τιμή επιστροφής αγνοείται.
+ParamLimit — Παράδειγμα παραμέτρου. Όνομα που αρχίζει με Param, τιμή Value και ανάγνωση με this.ParamLimit.Value στις μεθόδους του κανόνα.
+
+Parameters
+> Κάθε πεδίο Param… στο VSSPlugin ορίζει μια προτίμηση, π.χ. this.ParamLimit.Value.
+Value — Προεπιλεγμένη τιμή που αλλάζει ο χρήστης.
+Unit — Σύντομη ένδειξη όπως ms στον πίνακα. Δεν γίνεται μετατροπή.
+Description — Εξηγήστε λειτουργία, εύρος και ειδικές τιμές όπως το μηδέν.
+
+var VSSPlugin = {
+  Name: "Duration check",
+  Color: 0x4488FF,
+  Languages: ["pl", "en"],
+  ParamLimit: { Value: 800, Unit: "ms" },
+  HasError: function(s) {
+    return s.DurationMs < this.ParamLimit.Value
+      ? "Too short" : "";
+  }
+};
+
+CurrentSub
+> Υπότιτλος για HasError ή FixError. Τα PreviousSub και NextSub έχουν ίδια πεδία. Αν λείπουν, έχουν τιμή null.
+Actor — Χαρακτήρας ή κενή συμβολοσειρά. Αλλάζει ανεξάρτητα από το κείμενο.
+Text — Πλήρες κείμενο με ετικέτες και \r\n. Επεξεργαστείτε εδώ για διατήρηση μορφοποίησης. Η ανάθεση αντικαθιστά τα πάντα.
+StrippedText — Κείμενο χωρίς ετικέτες ASS και HTML για μέτρηση ορατών χαρακτήρων. Υπολογίζεται κατά την ανάγνωση. Γράψτε αλλαγές στο Text.
+Start — Έναρξη σε ms από την αρχή του μέσου. Αλλαγή μόνο αυτής αλλάζει τη διάρκεια. Ελέγξτε το κενό από PreviousSub.
+Stop — Λήξη σε ms. Στην επέκταση ελέγξτε NextSub.Start και αφήστε τουλάχιστον VSSCore.MinimumBlank.
+DurationMs — Διάρκεια σε ms, Stop − Start. Αλλάξτε Start ή Stop. Πριν τη διαίρεση ελέγξτε ότι είναι θετική.
+Index — Αριθμός από 1. Index − 1 για GetSubAt, Index για DeleteSubtitle.
+Style — Όνομα στυλ για φιλτράρισμα, π.χ. Default σε ASS. Οι αλλαγές του σεναρίου δεν αποθηκεύονται.
+text — Άλλο όνομα για Text.
+start — Άλλο όνομα για Start.
+stop — Άλλο όνομα για Stop.
+index — Αριθμός από 1 όπως το Index.
+
+var first = VSSCore.GetSubAt(0);
+if (first) ScriptLog(first.Index); // 1
+
+VSSCore
+> Υπότιτλοι, επιλογές, ρυθμίσεις και ενέργειες. GetSubAt από 0, Index και DeleteSubtitle από 1.
+GetSubCount() — Όλες οι γραμμές μετάφρασης, ακόμη και μη επιλεγμένες. Τελευταίος δείκτης GetSubAt το πλήθος μείον 1.
+GetSubAt(i) — Υπότιτλος στη θέση i από 0 ή null. Το GetSubAt(0) έχει Index 1.
+GetFirst() — Πρώτος υπότιτλος της λίστας ή null. Συνέχεια με GetNext.
+GetNext(sub) — Επόμενος μετά από αντικείμενο όπως CurrentSub ανεξάρτητα από επιλογή, στο τέλος null.
+GetPrevious(sub) — Προηγούμενος ή null για την πρώτη γραμμή. Ελέγξτε πριν διαβάσετε Stop.
+GetFirstSelected() — Πρώτος επιλεγμένος υπότιτλος ή null, ακόμη και σε μη συνεχόμενη επιλογή.
+GetNextSelected(sub) — Επόμενος επιλεγμένος μετά το sub ή null. Παραλείπει μη επιλεγμένες γραμμές.
+GetVOCount() — Πλήθος υποτίτλων πρώτου πρωτοτύπου VO. Μπορεί να διαφέρει από τη μετάφραση.
+GetVOAt(i) — Υπότιτλος VO από δείκτη 0 ή null. Συγκρίνετε Start και Stop αν διαφέρει η κατάτμηση. Οι αλλαγές δεν αποθηκεύονται.
+DeleteSubtitle(index) — Σήμανση για διαγραφή μετά την εκτέλεση. Αριθμός από 1 όπως CurrentSub.Index. true αν είναι έγκυρος, αλλιώς false.
+GetAudioCursorPosition() — Θέση δρομέα κυματομορφής σε ms, αλλιώς τρέχων χρόνος αναπαραγωγής.
+GetTargetLanguage() — Γλώσσα λεξικού, π.χ. pl για pl_PL. Δεν προσδιορίζει τη γλώσσα ήχου.
+GetTextSelectionStart() — Αρχή επιλογής σε μονάδες UTF-16 από 0. Χρησιμοποιήστε με GetTextSelectionLength και slice.
+GetTextSelectionLength() — Μήκος σε μονάδες UTF-16, 0 χωρίς επιλογή. Το CRLF μετρά δύο μονάδες.
+GetPluginParamValue(name, key) — Name κανόνα και πλήρες κλειδί όπως ParamLimit. Αν λείπει επιστρέφει 0, που είναι και έγκυρη τιμή.
+MeasureStringWidth(font, size, bold, text) — Πλάτος κειμένου κατά RS. Τα πρώτα τρία ορίσματα αγνοούνται.
+RegisterJavascriptAction(id, label, shortcut) — Καταχώριση ενέργειας JS. id το όνομα καθολικού αντικειμένου με onExecute, label το εμφανιζόμενο όνομα και shortcut η συντόμευση.
+MinimumBlank — Ελάχιστο κενό σε ms μεταξύ Stop και επόμενου Start. Επέκταση έως NextSub.Start − MinimumBlank.
+MinimumDuration — Ελάχιστη διάρκεια σε ms από τις ρυθμίσεις ελέγχου. Συγκρίνετε με CurrentSub.DurationMs.
+MaximumDuration — Μέγιστη διάρκεια σε ms για περιορισμό διορθώσεων.
+CpsTarget — Όριο χαρακτήρων ανά δευτερόλεπτο. Πλήθος επί 1000 διά DurationMs.
+RsTargetIndex — Δείκτης συμβατότητας παλιών σεναρίων, τώρα 3. Δείτε RsTargetX100 για τον στόχο.
+RsTargetX100 — Στόχος ανάγνωσης επί 100. Τα RS 20 και 23 δίνουν 2000 και 2300.
+IsUnicode — Πάντα true.
+
+var s = VSSCore.GetFirstSelected();
+while (s) {
+  ScriptLog(s.Index + " · " + s.Actor);
+  s = VSSCore.GetNextSelected(s);
+}
+
+SceneChange
+> Δείκτες σκηνής και ζώνες ασφαλείας. Χρόνοι σε χιλιοστά δευτερολέπτου.
+Visible — Ορατότητα στην κυματομορφή. Η απόκρυψη διατηρεί τους χρόνους. Πλήθος με GetCount().
+StartOffset — Περιθώριο πριν την τομή σε ms. Αρχή στο t − StartOffset.
+StopOffset — Περιθώριο μετά την τομή σε ms. Τέλος στο t + StopOffset.
+FilterOffset — Όριο φίλτρου σε ms για ζώνες εντός υποτίτλου. GetNext και GetPrevious αναζητούν όλες τις τομές.
+GetCount() — Πλήθος τομών, 0 για κενή λίστα και πριν την ανάλυση.
+GetAt(i) — Δείκτης 0 έως GetCount() − 1. Χρόνος τομής σε ms ή −1 εκτός λίστας. Ο χρόνος 0 είναι έγκυρος.
+GetNext(t) — Πρώτη τομή από t σε ms ή −1. Με t + 1 εξαιρείται το t.
+GetPrevious(t) — Τελευταία τομή έως και t σε ms ή −1. Με t − 1 εξαιρείται το t.
+Contains(start, stop) — true για τομή μεταξύ start και stop σε ms μαζί με τα άκρα. Για το εσωτερικό μετακινήστε τα όρια κατά 1 ms προς τα μέσα.
+
+var s = VSSCore.GetFirst();
+if (s && SceneChange.Contains(s.Start, s.Stop)) {
+  ScriptLog(SceneChange.GetNext(s.Start));
+}
+
+VSSRS
+> Επεκτάσεις RS για VO#2, ομιλητές, μεταδεδομένα και μετατροπή καρέ.
+Version — Έκδοση API του RS, τώρα 1. Για παλιές εκδόσεις ελέγξτε πρώτα typeof VSSRS !== "undefined".
+ActiveIndex — Ενεργή γραμμή από 0. Ελέγξτε το αποτέλεσμα VSSCore.GetSubAt(VSSRS.ActiveIndex) πριν διαβάσετε πεδία.
+SelectedIndices — Πίνακας δεικτών από 0 για VSSCore.GetSubAt. Οι αλλαγές δεν επηρεάζουν την επιλογή στον επεξεργαστή.
+Selection — Επιλογή κυματομορφής [start, end] σε ms ή null. Για γραμμές χρησιμοποιήστε SelectedIndices.
+EditLocked — Λογική τιμή που δείχνει αν η λειτουργία κλειδώνει την επεξεργασία. Ελέγξτε πριν τις αλλαγές.
+SubtitleFormat — Επέκταση χωρίς τελεία όπως ass ή srt για ετικέτες ανά μορφή.
+SupportsActors — Υποστήριξη Actor. Ισχύει true και για SRT, με αντιστοιχίσεις στο έργο VSSPRJ.
+Speakers — Τμήματα ομιλητών με Start και Stop σε ms, Id φωνής και Name ή κενή συμβολοσειρά. Ένας υπότιτλος μπορεί να καλύπτει πολλά τμήματα.
+GetVO2Count() — Πλήθος υποτίτλων δεύτερου πρωτοτύπου VO#2, 0 αν είναι κενό. Για το πρώτο VSSCore.GetVOCount().
+GetVO2At(i) — Υπότιτλος VO#2 από δείκτη 0 ή null. Ελέγξτε Start και Stop πριν τη σύγκριση. Οι αλλαγές δεν αποθηκεύονται.
+FrameToMs(frame) — Καρέ από 0 σε πλησιέστερο ms. Στα 25 fps το καρέ 3 αντιστοιχεί σε 120 ms. Χωρίς FPS επιστρέφει null.
+MsToFrame(ms) — Χρόνος σε ms στον πλησιέστερο αριθμό καρέ από 0. Χωρίς FPS επιστρέφει null.
+Video — Μεταδεδομένα βίντεο και ήχου. Ελέγξτε HasVideo πριν τις διαστάσεις και Fps πριν τους υπολογισμούς χρόνου.
+
+var frame = VSSRS.MsToFrame(120);
+if (frame !== null) ScriptLog(frame);
+
+VSSRS.Video
+> Μεταδεδομένα βίντεο και ήχου. Ελέγξτε Fps πριν υπολογίσετε καρέ.
+HasVideo — Δηλώνει παρουσία βίντεο. Το AudioTracks διατίθεται και για αρχεία μόνο ήχου.
+Width — Πλάτος σε εικονοστοιχεία.
+Height — Ύψος σε εικονοστοιχεία.
+Fps — Καρέ ανά δευτερόλεπτο ως αριθμός κινητής υποδιαστολής ή null. Ακριβές κλάσμα στο FpsRatio.
+FpsRatio — [αριθμητής, παρονομαστής], π.χ. [24000, 1001], ή null χωρίς FPS. Αποφεύγει στρογγυλοποίηση σε 23,976.
+Codec — Κωδικοποιητής βίντεο.
+DurationMs — Συνολική διάρκεια σε ms. Για έναν υπότιτλο δείτε CurrentSub.DurationMs.
+AspectRatio — Αναλογία διαστάσεων βίντεο.
+TenBit — Δηλώνει αν το βίντεο είναι 10 bit.
+AudioTracks — Πίνακας κομματιών ήχου με όνομα Label, κωδικοποιητή Codec, πλήθος καναλιών Channels και ένδειξη κεντρικού καναλιού Center.
+AudioTrack — Επιλεγμένο κομμάτι από 1. Ελέγξτε ότι υπάρχει το AudioTracks[AudioTrack - 1].
+Channels — Πλήθος επιλεγμένων καναλιών ή null. Ελέγξτε χωριστά το Center στο αντίστοιχο στοιχείο AudioTracks.
+
+var v = VSSRS.Video;
+var audio = v.AudioTracks[v.AudioTrack - 1];
+if (audio) ScriptLog(audio.Label);
+
+Global
+> Συναρτήσεις χωρίς πρόθεμα αντικειμένου.
+ScriptLog(message) — Γράφει το όρισμα ως κείμενο στο αρχείο δοκιμής με έως 200 εγγραφές. Για πεδία δώστε JSON.stringify(object).
+LoadScript(path) — Φορτώνει common.js, tools.js, itasa.js ή difflib.js μία φορά ανά εκτέλεση. Δέχεται διαδρομές όπως common/common.js. Άγνωστα ονόματα προκαλούν σφάλμα.
+
+var s = VSSCore.GetFirstSelected();
+if (s) ScriptLog(s.Actor + " · " + s.Text);
+
+Actions
+> Καταχωρίστε καθολικό αντικείμενο με το όνομά του. Οι ενέργειες εκτελούνται κατόπιν αιτήματος.
+onExecute() — Κώδικας που εκτελείται κατά την επιλογή της ενέργειας.
+
+var LogActor = {
+  onExecute: function() {
+    var s = VSSCore.GetFirstSelected();
+    if (s) ScriptLog(s.Actor);
+  }
+};
+VSSCore.RegisterJavascriptAction("LogActor", "Actor", "");

@@ -1,0 +1,5 @@
+/cache/
+/target/
+/Cargo.lock
+/test.*
+/words.*

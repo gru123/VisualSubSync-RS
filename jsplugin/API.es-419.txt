@@ -1,0 +1,158 @@
+VisualSubSync RS · JavaScript API 1
+Ctrl+F · Buscar
+
+VSSPlugin
+> Define una regla de comprobación. El motor llama a HasError para cada subtítulo. La función opcional FixError aplica la corrección a petición del usuario.
+Name — Nombre de la regla en las preferencias y el informe de errores. Se usa como clave para guardar los parámetros y el color. Conviene mantenerlo entre versiones.
+Description — Explica en las preferencias qué detecta la regla, cuándo avisa y qué cambia la corrección automática.
+Color — Color predeterminado del marcador en el informe. Usa un valor numérico 0xRRGGBB, como 0x4488FF. El color elegido en las preferencias tiene prioridad.
+Message — Mensaje que aparece si HasError devuelve true. Para incluir una duración medida u otra variable, devuelve una cadena directamente desde HasError.
+Languages — Arreglo de idiomas de destino, por ejemplo ["pl", "cs"]. RS compara el código base del diccionario, por lo que pl_PL coincide con pl. Omite el campo o usa [] para admitir todos los idiomas. Prevalece la configuración del usuario.
+ExcludedLanguages — Excluye idiomas, por ejemplo ["fr", "it"]. Las exclusiones tienen prioridad sobre Languages. Elige Todos los idiomas en la configuración del complemento para ignorar ambas listas.
+ConflictsWith — Nombres de archivos de complementos, por ejemplo ["typography.js"]. Basta con declarar el conflicto en uno de ellos. Si ambos se aplican al idioma actual, elige cuál conservar. Las pruebas manuales del editor se ejecutan por separado.
+HasError(CurrentSub, PreviousSub, NextSub) — Comprueba un subtítulo. Devuelve una cadena vacía o false si no hay problemas, una descripción para el informe o true para usar Message. El motor repite la comprobación antes de corregir.
+FixError(CurrentSub, PreviousSub, NextSub) — Corrección opcional de un problema detectado. Asigna Text, Actor, Start o Stop directamente en el objeto del subtítulo. El motor ignora el valor devuelto.
+ParamLimit — Ejemplo de ajuste de una regla. Elige un nombre que empiece por Param y define Value. Lee this.ParamLimit.Value en los métodos de la regla para respetar las preferencias del usuario.
+
+Parameters
+> Cada campo Param… de VSSPlugin define un ajuste en las preferencias. Para consultarlo, usa por ejemplo this.ParamLimit.Value.
+Value — Valor predeterminado que el usuario puede modificar.
+Unit — Etiqueta breve en la tabla de parámetros, por ejemplo ms. El motor no convierte los valores en función de esta etiqueta.
+Description — Explica la función del ajuste, su intervalo y el significado de valores especiales como cero.
+
+var VSSPlugin = {
+  Name: "Duration check",
+  Color: 0x4488FF,
+  Languages: ["pl", "en"],
+  ParamLimit: { Value: 800, Unit: "ms" },
+  HasError: function(s) {
+    return s.DurationMs < this.ParamLimit.Value
+      ? "Too short" : "";
+  }
+};
+
+CurrentSub
+> Subtítulo que reciben HasError y FixError. PreviousSub y NextSub tienen los mismos campos. Si falta un subtítulo adyacente, su valor es null.
+Actor — Personaje asignado a la línea. Una cadena vacía indica que no hay ninguno. Una corrección o acción puede cambiar Actor sin modificar el texto.
+Text — Texto completo con etiquetas y saltos de línea \r\n. Edita este campo para conservar el formato. Al asignarle una cadena se sustituye todo el texto.
+StrippedText — Texto sin etiquetas ASS ni HTML. Sirve para contar caracteres visibles. Se calcula al consultarlo, así que guarda los cambios en Text.
+Start — Instante de aparición en ms desde el inicio del archivo multimedia. Si solo cambias Start, cambia la duración. Comprueba la separación con PreviousSub.
+Stop — Instante de desaparición en ms. Al prolongar el subtítulo, comprueba NextSub.Start y deja al menos VSSCore.MinimumBlank de separación.
+DurationMs — Duración en pantalla en ms, calculada como Stop − Start. Modifica Start o Stop para cambiarla. Comprueba que sea positiva antes de dividir por ella.
+Index — Número de subtítulo a partir de 1. Pasa Index − 1 a GetSubAt e Index sin modificar a DeleteSubtitle.
+Style — Nombre del estilo, por ejemplo Default en ASS. Permite filtrar subtítulos. RS no guarda los cambios que haga el script en este campo.
+text — Alias de Text.
+start — Alias de Start.
+stop — Alias de Stop.
+index — Número de subtítulo a partir de 1, igual que Index.
+
+var first = VSSCore.GetSubAt(0);
+if (first) ScriptLog(first.Index); // 1
+
+VSSCore
+> Acceso a subtítulos, selecciones, configuración y acciones del editor. GetSubAt cuenta desde 0, mientras que Index y DeleteSubtitle cuentan desde 1.
+GetSubCount() — Total de filas de la pista traducida, incluidas las no seleccionadas. Resta uno para obtener el último índice válido de GetSubAt.
+GetSubAt(i) — Devuelve el subtítulo del índice i, contado desde 0, o null si está fuera de la lista. GetSubAt(0) devuelve el primero, cuyo Index es 1.
+GetFirst() — Devuelve el primer subtítulo de la lista completa o null si está vacía. Continúa con GetNext.
+GetNext(sub) — Recibe un objeto de subtítulo como CurrentSub. Devuelve el siguiente, esté seleccionado o no, o null al final.
+GetPrevious(sub) — Recibe un objeto de subtítulo. Devuelve el anterior o null en la primera fila. Comprueba el resultado antes de leer Stop.
+GetFirstSelected() — Primer subtítulo seleccionado o null. Permite recorrer la selección aunque las filas no sean consecutivas.
+GetNextSelected(sub) — Devuelve el siguiente subtítulo seleccionado después de sub. Omite las filas sin seleccionar y devuelve null si no quedan más.
+GetVOCount() — Número de subtítulos de la primera pista original (VO). Puede diferir del de la traducción.
+GetVOAt(i) — Subtítulo de VO según un índice que empieza en 0, o null. Compara Start y Stop si la segmentación difiere. Los cambios en VO no se guardan.
+DeleteSubtitle(index) — Marca un subtítulo para eliminarlo tras la ejecución. Pasa un número a partir de 1, como CurrentSub.Index. Devuelve true si es válido o false si está fuera de la lista.
+GetAudioCursorPosition() — Posición del cursor en la forma de onda en ms. Si no hay cursor, RS usa el tiempo de reproducción actual.
+GetTargetLanguage() — Código de idioma del diccionario, por ejemplo pl para pl_PL. Refleja la configuración del diccionario y no identifica el idioma del audio.
+GetTextSelectionStart() — Posición inicial de la selección en unidades UTF-16 desde 0. Úsala con GetTextSelectionLength y el método slice de las cadenas.
+GetTextSelectionLength() — Longitud de la selección en unidades UTF-16. Devuelve 0 si no hay selección. Un salto de línea CRLF ocupa dos unidades.
+GetPluginParamValue(name, key) — Indica el Name de la regla y la clave completa, como ParamLimit. Si falta la regla o la clave, devuelve 0, que también puede ser un valor válido.
+MeasureStringWidth(font, size, bold, text) — Ancho del texto. RS usa su propia medición e ignora los tres primeros argumentos.
+RegisterJavascriptAction(id, label, shortcut) — Registra un comando en las acciones JS. id debe ser el nombre de un objeto global con un método onExecute. label es el nombre visible y shortcut, el atajo de teclado declarado.
+MinimumBlank — Separación mínima en ms entre Stop de un subtítulo y Start del siguiente. No prolongues el subtítulo más allá de NextSub.Start − MinimumBlank.
+MinimumDuration — Duración mínima en pantalla en ms según las preferencias de comprobación. Compárala con CurrentSub.DurationMs.
+MaximumDuration — Duración máxima en pantalla en ms. Úsala para limitar la corrección propuesta.
+CpsTarget — Límite de caracteres por segundo. Para duraciones en ms, multiplica el número de caracteres por 1000 y divide por DurationMs.
+RsTargetIndex — Índice de compatibilidad con scripts antiguos. RS devuelve actualmente 3. Consulta el objetivo real en RsTargetX100.
+RsTargetX100 — Velocidad de lectura objetivo multiplicada por 100. RS 20 y RS 23 dan 2000 y 2300 respectivamente.
+IsUnicode — Siempre true.
+
+var s = VSSCore.GetFirstSelected();
+while (s) {
+  ScriptLog(s.Index + " · " + s.Actor);
+  s = VSSCore.GetNextSelected(s);
+}
+
+SceneChange
+> Marcadores de cambio de escena y zonas de seguridad. Indica los tiempos en milisegundos.
+Visible — Indica si los marcadores se ven en la forma de onda. Ocultarlos conserva los tiempos de corte. GetCount() indica cuántos hay cargados.
+StartOffset — Margen de seguridad antes del corte en ms. Para un corte en t, la zona protegida empieza en t − StartOffset.
+StopOffset — Margen de seguridad después del corte en ms. Para un corte en t, la zona protegida termina en t + StopOffset.
+FilterOffset — Umbral en ms para filtrar zonas de seguridad dentro de un subtítulo. GetNext y GetPrevious siguen buscando entre todos los cortes.
+GetCount() — Número de cortes cargados. Devuelve 0 si la lista está vacía, incluso antes del análisis.
+GetAt(i) — Usa un índice de 0 a GetCount() − 1. Devuelve el instante del corte en ms o −1 fuera de la lista. El tiempo 0 es válido.
+GetNext(t) — Primer corte en t o después, en ms, o −1 si no lo hay. Pasa t + 1 para omitir un corte justo en t.
+GetPrevious(t) — Último corte en t o antes, en ms, o −1 si no lo hay. Pasa t − 1 para excluir t.
+Contains(start, stop) — Devuelve true si hay un corte entre start y stop en ms, incluidos ambos extremos. Desplaza cada límite 1 ms hacia adentro para comprobar solo el interior.
+
+var s = VSSCore.GetFirst();
+if (s && SceneChange.Contains(s.Start, s.Stop)) {
+  ScriptLog(SceneChange.GetNext(s.Start));
+}
+
+VSSRS
+> Extensiones de VisualSubSync RS para VO#2, hablantes, metadatos multimedia y conversión de cuadros.
+Version — Versión de la API de RS, actualmente 1. Para admitir versiones antiguas del programa, comprueba typeof VSSRS !== "undefined" antes de leerla.
+ActiveIndex — Índice de la fila activa desde 0. Llama a VSSCore.GetSubAt(VSSRS.ActiveIndex) y comprueba el resultado antes de leer los campos.
+SelectedIndices — Arreglo de índices desde 0 para VSSCore.GetSubAt. Modificarla no cambia la selección del editor.
+Selection — Selección de la forma de onda como [start, end] en ms o null. Para las filas seleccionadas usa SelectedIndices.
+EditLocked — Valor booleano que indica si el modo actual bloquea la edición. Compruébalo antes de preparar cambios en una acción.
+SubtitleFormat — Extensión del formato de subtítulos sin punto, por ejemplo ass o srt. Permite tratar etiquetas propias de cada formato.
+SupportsActors — Indica si el editor admite Actor. RS también devuelve true para SRT, donde las asignaciones de personajes se guardan en el proyecto VSSPRJ.
+Speakers — Segmentos de diarización. Start y Stop son tiempos en ms, Id identifica la voz y Name contiene el nombre asignado o una cadena vacía. Un subtítulo puede solaparse con varios segmentos.
+GetVO2Count() — Número de subtítulos de la segunda pista original (VO#2). Devuelve 0 si está vacía. Para la primera usa VSSCore.GetVOCount().
+GetVO2At(i) — Devuelve el subtítulo de VO#2 por índice desde 0 o null. Comprueba Start y Stop antes de compararlo con la traducción. Los cambios en VO#2 no se guardan.
+FrameToMs(frame) — Convierte un número de cuadro desde 0 al milisegundo más cercano. A 25 fps, el cuadro 3 corresponde a 120 ms. Devuelve null si se desconocen los FPS.
+MsToFrame(ms) — Convierte milisegundos al número de cuadro más cercano. El primero es el 0. Devuelve null si se desconocen los FPS.
+Video — Metadatos de los flujos de video y audio. Comprueba HasVideo antes de usar las dimensiones y Fps antes de calcular los tiempos de los cuadros.
+
+var frame = VSSRS.MsToFrame(120);
+if (frame !== null) ScriptLog(frame);
+
+VSSRS.Video
+> Metadatos de los flujos de video y audio. Comprueba Fps antes de hacer cálculos con cuadros.
+HasVideo — Indica si el archivo contiene video. AudioTracks también está disponible en archivos de solo audio.
+Width — Ancho en píxeles.
+Height — Altura en píxeles.
+Fps — Cuadros por segundo como número de punto flotante o null. Usa FpsRatio para obtener la fracción exacta.
+FpsRatio — Par [numerador, denominador], por ejemplo [24000, 1001], o null si se desconocen los FPS. Evita redondear a 23.976.
+Codec — Códec de video.
+DurationMs — Duración total del archivo multimedia en ms. Para un solo subtítulo consulta CurrentSub.DurationMs.
+AspectRatio — Relación de aspecto del video.
+TenBit — Indica si el video es de 10 bits.
+AudioTracks — Arreglo de pistas de audio. Label es el nombre visible, Codec el códec, Channels el número de canales y Center indica si hay canal central.
+AudioTrack — Número de pista seleccionada desde 1. Lee AudioTracks[AudioTrack - 1] y comprueba que exista la entrada.
+Channels — Número de canales seleccionados o null si se desconoce. Comprueba aparte el campo Center de la entrada correspondiente de AudioTracks.
+
+var v = VSSRS.Video;
+var audio = v.AudioTracks[v.AudioTrack - 1];
+if (audio) ScriptLog(audio.Label);
+
+Global
+> Funciones disponibles sin prefijo de objeto.
+ScriptLog(message) — Añade una entrada al registro de pruebas. El argumento se convierte en texto. Pasa JSON.stringify(object) para ver los campos. El registro admite hasta 200 entradas.
+LoadScript(path) — Carga una biblioteca incluida una vez por ejecución. Se admiten common.js, tools.js, itasa.js y difflib.js y rutas como common/common.js. Los nombres desconocidos generan un error.
+
+var s = VSSCore.GetFirstSelected();
+if (s) ScriptLog(s.Actor + " · " + s.Text);
+
+Actions
+> Registra un objeto global por su nombre. Las acciones se ejecutan a petición del usuario.
+onExecute() — Código que se ejecuta al elegir la acción.
+
+var LogActor = {
+  onExecute: function() {
+    var s = VSSCore.GetFirstSelected();
+    if (s) ScriptLog(s.Actor);
+  }
+};
+VSSCore.RegisterJavascriptAction("LogActor", "Actor", "");

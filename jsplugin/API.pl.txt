@@ -1,0 +1,158 @@
+VisualSubSync RS · JavaScript API 1
+Ctrl+F · Szukaj
+
+VSSPlugin
+> Obiekt definiujący regułę kontroli napisów. Silnik wywołuje HasError dla każdego napisu. Opcjonalne FixError wykonuje poprawkę na żądanie.
+Name — Nazwa reguły w ustawieniach i raporcie błędów. Służy też do odczytu zapisanych parametrów i koloru, więc zachowaj ją przy aktualizacji skryptu.
+Description — Wyjaśnij w Preferences, co wykrywa reguła, kiedy zgłasza błąd i co zmieni automatyczna poprawka.
+Color — Domyślny kolor kropki w raporcie błędów. Podaj liczbę w formacie 0xRRGGBB, np. 0x4488FF. Kolor wybrany w Preferences ma pierwszeństwo.
+Message — Treść błędu, gdy HasError zwraca true. Jeśli chcesz podać np. zmierzony czas, zwróć gotowy tekst bezpośrednio z HasError.
+Languages — Tablica języków docelowych, np. ["pl", "cs"]. RS porównuje podstawowy kod języka słownika, więc pl_PL pasuje do pl. Brak lub [] dopuszcza wszystkie języki. Ustawienie użytkownika ma pierwszeństwo.
+ExcludedLanguages — Wyklucza języki, np. ["fr", "it"]. Wykluczenie ma pierwszeństwo przed Languages. Aby pominąć oba ograniczenia, wybierz Wszystkie języki w ustawieniach wtyczki.
+ConflictsWith — Nazwy plików wtyczek, np. ["typography.js"]. Wystarczy deklaracja po jednej stronie. Gdy oba skrypty działają dla bieżącego języka, wybierz jeden. Ręczny test w edytorze działa osobno.
+HasError(CurrentSub, PreviousSub, NextSub) — Sprawdza jeden napis. Zwróć pusty tekst lub false, gdy wszystko jest w porządku, opis problemu dla raportu albo true, aby użyć Message. Przed poprawką silnik sprawdza regułę ponownie.
+FixError(CurrentSub, PreviousSub, NextSub) — Opcjonalna poprawka wywoływana dla zgłoszonego błędu. Zmień Text, Actor, Start lub Stop bezpośrednio na obiekcie napisu. Silnik ignoruje zwróconą wartość.
+ParamLimit — Przykładowy parametr reguły. Nadaj mu nazwę zaczynającą się od Param i zdefiniuj Value. W metodach reguły odczytuj this.ParamLimit.Value, aby uwzględnić ustawienia użytkownika.
+
+Parameters
+> Każde pole Param… w VSSPlugin opisuje osobne ustawienie w Preferences. W skrypcie odczytaj np. this.ParamLimit.Value.
+Value — Wartość domyślna, którą użytkownik może zmienić.
+Unit — Krótka etykieta w tabeli parametrów, np. ms. Silnik nie przelicza wartości na podstawie jednostki.
+Description — Objaśnij działanie ustawienia, jego zakres i znaczenie wartości specjalnych, np. zera.
+
+var VSSPlugin = {
+  Name: "Duration check",
+  Color: 0x4488FF,
+  Languages: ["pl", "en"],
+  ParamLimit: { Value: 800, Unit: "ms" },
+  HasError: function(s) {
+    return s.DurationMs < this.ParamLimit.Value
+      ? "Too short" : "";
+  }
+};
+
+CurrentSub
+> Bieżący napis przekazany do HasError lub FixError. PreviousSub i NextSub mają te same pola. Na granicy listy sąsiad ma wartość null.
+Actor — Nazwa aktora przypisanego do kwestii. Pusty tekst oznacza brak przypisania. W akcji lub poprawce możesz zmienić Actor bez modyfikowania tekstu napisu.
+Text — Pełna treść z tagami i końcami wierszy \r\n. Do edycji używaj tego pola, aby zachować formatowanie. Przypisanie nowego tekstu zastępuje całą treść.
+StrippedText — Tekst po usunięciu tagów ASS i HTML. Użyj do liczenia znaków widocznych na ekranie. Pole jest wyliczane przy odczycie, poprawki zapisuj w Text.
+Start — Czas pojawienia się napisu w ms od początku materiału. Zmiana Start przy stałym Stop zmienia długość napisu. Sprawdź odstęp od PreviousSub.
+Stop — Czas zniknięcia napisu w ms. Przy wydłużaniu sprawdź NextSub.Start i zostaw co najmniej VSSCore.MinimumBlank odstępu.
+DurationMs — Czas wyświetlania w ms, wyliczany jako Stop − Start. Aby zmienić długość, ustaw Start lub Stop. Przed dzieleniem sprawdź, czy czas jest dodatni.
+Index — Numer napisu na liście od 1. Do GetSubAt przekaż Index − 1. Do DeleteSubtitle przekaż Index bez zmian.
+Style — Nazwa stylu, np. Default w ASS. Możesz filtrować napisy według stylu. RS nie zapisuje zmian tego pola ze skryptu.
+text — Alias pola Text.
+start — Alias pola Start.
+stop — Alias pola Stop.
+index — Numer napisu od 1, jak Index.
+
+var first = VSSCore.GetSubAt(0);
+if (first) ScriptLog(first.Index); // 1
+
+VSSCore
+> Dostęp do napisów, zaznaczenia, ustawień i akcji edytora. GetSubAt liczy od 0, ale Index i DeleteSubtitle liczą od 1.
+GetSubCount() — Liczba napisów w tłumaczeniu, włącznie z niezaznaczonymi. Ostatni poprawny indeks GetSubAt to wynik minus jeden.
+GetSubAt(i) — Zwraca napis o indeksie i liczonym od 0 lub null poza zakresem. GetSubAt(0) zwraca pierwszy napis, którego Index wynosi 1.
+GetFirst() — Zwraca pierwszy napis całej listy lub null dla pustej listy. Dalej przechodź przez GetNext.
+GetNext(sub) — Podaj obiekt napisu, np. CurrentSub. Wynikiem jest kolejny napis na liście niezależnie od zaznaczenia albo null na końcu.
+GetPrevious(sub) — Podaj obiekt napisu. Wynikiem jest poprzedni napis albo null dla pierwszej pozycji. Sprawdź wynik przed odczytem Stop.
+GetFirstSelected() — Pierwszy napis z zaznaczenia lub null. Rozpoczyna przejście po wybranych kwestiach, także gdy zaznaczenie jest nieciągłe.
+GetNextSelected(sub) — Zwraca następny zaznaczony napis po sub. Pomija niezaznaczone wiersze. Zwraca null po ostatnim zaznaczonym napisie.
+GetVOCount() — Liczba pozycji pierwszej ścieżki odniesienia VO. Może różnić się od liczby napisów tłumaczenia.
+GetVOAt(i) — Napis z VO o indeksie od 0 lub null. Przy różnym podziale kwestii porównuj Start i Stop. Zmiany w VO nie są zapisywane.
+DeleteSubtitle(index) — Oznacza napis do usunięcia po wykonaniu skryptu. Podaj numer od 1, np. CurrentSub.Index. Zwraca true dla poprawnego numeru lub false poza zakresem.
+GetAudioCursorPosition() — Położenie kursora na fali w ms. Jeśli nie ustawiono kursora, RS podaje bieżący czas odtwarzania.
+GetTargetLanguage() — Kod języka słownika, np. pl dla pl_PL. Wartość zależy od konfiguracji słownika i nie określa języka nagrania.
+GetTextSelectionStart() — Pozycja pierwszego zaznaczonego znaku od 0 w jednostkach UTF-16. Użyj razem z GetTextSelectionLength i metodą slice tekstu.
+GetTextSelectionLength() — Długość zaznaczenia w jednostkach UTF-16. Brak zaznaczenia daje 0. Koniec wiersza CRLF zajmuje dwie jednostki.
+GetPluginParamValue(name, key) — Podaj Name reguły i pełny klucz, np. ParamLimit. Brak reguły lub parametru zwraca 0, co może też być prawidłowym ustawieniem.
+MeasureStringWidth(font, size, bold, text) — Szerokość tekstu. RS używa własnej miary i ignoruje pierwsze trzy argumenty.
+RegisterJavascriptAction(id, label, shortcut) — Rejestruje polecenie na liście akcji JS. id musi być nazwą globalnego obiektu z metodą onExecute. label to widoczna nazwa, shortcut to deklarowany skrót.
+MinimumBlank — Minimalny odstęp w ms pomiędzy Stop jednego napisu i Start kolejnego. Przy wydłużaniu ustaw granicę na NextSub.Start − MinimumBlank.
+MinimumDuration — Dolny próg czasu wyświetlania w ms z ustawień kontroli. Porównaj z CurrentSub.DurationMs.
+MaximumDuration — Górny próg czasu wyświetlania w ms. Ogranicz do niego długość proponowanej poprawki.
+CpsTarget — Limit liczby znaków na sekundę. Dla czasu w ms pomnóż liczbę znaków przez 1000 i podziel przez DurationMs.
+RsTargetIndex — Indeks zgodności ze starszymi skryptami. RS zwraca obecnie 3. Wartość docelową odczytaj z RsTargetX100.
+RsTargetX100 — Docelowa szybkość czytania pomnożona przez 100. Ustawieniom RS 20 i RS 23 odpowiadają wartości 2000 i 2300.
+IsUnicode — Zawsze true.
+
+var s = VSSCore.GetFirstSelected();
+while (s) {
+  ScriptLog(s.Index + " · " + s.Actor);
+  s = VSSCore.GetNextSelected(s);
+}
+
+SceneChange
+> Znaczniki zmian scen i strefy ochronne. Czasy podawaj w milisekundach.
+Visible — Informuje, czy znaczniki są widoczne na fali. Ukrycie znaczników nie usuwa czasów scen. Ich liczbę sprawdzisz przez GetCount().
+StartOffset — Długość strefy ochronnej przed cięciem w ms. Dla cięcia w chwili t strefa zaczyna się w t − StartOffset.
+StopOffset — Długość strefy ochronnej po cięciu w ms. Dla cięcia w chwili t strefa kończy się w t + StopOffset.
+FilterOffset — Próg filtrowania stref wewnątrz napisu w ms. Dotyczy stref ochronnych. GetNext i GetPrevious przeszukują wszystkie czasy cięć.
+GetCount() — Liczba wczytanych zmian scen. Wynik 0 oznacza pustą listę, także gdy analizy jeszcze nie wykonano.
+GetAt(i) — Podaj indeks od 0 do GetCount() − 1. Wynikiem jest czas cięcia w ms albo −1 poza zakresem. Czas 0 jest poprawny.
+GetNext(t) — Pierwsze cięcie w chwili t lub później, w ms. Jeśli nie ma cięcia, zwraca −1. Aby pominąć cięcie dokładnie w t, podaj t + 1.
+GetPrevious(t) — Ostatnie cięcie w chwili t lub wcześniej, w ms. Jeśli nie ma cięcia, zwraca −1. Podaj t − 1, aby wykluczyć samo t.
+Contains(start, stop) — Zwraca true, jeśli w przedziale od start do stop w ms występuje cięcie. Obie granice są wliczane. Aby sprawdzić samo wnętrze, przesuń je o 1 ms do środka.
+
+var s = VSSCore.GetFirst();
+if (s && SceneChange.Contains(s.Start, s.Stop)) {
+  ScriptLog(SceneChange.GetNext(s.Start));
+}
+
+VSSRS
+> Rozszerzenia VisualSubSync RS. Udostępniają m.in. drugi tor VO, głosy, dane filmu i konwersję czasu na klatki.
+Version — Numer wersji rozszerzeń API, obecnie 1. W skryptach dla starszego VSS sprawdź najpierw typeof VSSRS !== "undefined".
+ActiveIndex — Indeks aktywnej kwestii liczony od 0. Pobierz ją przez VSSCore.GetSubAt(VSSRS.ActiveIndex) i sprawdź wynik przed odczytem pól.
+SelectedIndices — Tablica indeksów od 0. Każdy element można przekazać do VSSCore.GetSubAt. Zmiana tablicy nie zmienia zaznaczenia w edytorze.
+Selection — Zaznaczenie na fali jako para [początek, koniec] w ms albo null. Zaznaczone wiersze listy znajdziesz w SelectedIndices.
+EditLocked — Wartość logiczna określająca blokadę edycji w bieżącym trybie. Sprawdź ją przed przygotowaniem zmian w akcji.
+SubtitleFormat — Rozszerzenie formatu napisów bez kropki, np. ass lub srt. Przydatne przy obsłudze tagów specyficznych dla formatu.
+SupportsActors — Czy edytor udostępnia Actor. RS zwraca true także dla SRT, gdzie przypisania aktorów zapisuje projekt VSSPRJ.
+Speakers — Tablica segmentów diaryzacji. Start i Stop oznaczają czas w ms, Id identyfikuje głos, a Name zawiera przypisaną nazwę lub pusty tekst. Jeden napis może przecinać kilka segmentów.
+GetVO2Count() — Liczba kwestii drugiej ścieżki odniesienia VO#2. Zwraca 0 dla pustego toru. Pierwszą ścieżkę obsługuje VSSCore.GetVOCount().
+GetVO2At(i) — Zwraca napis VO#2 o indeksie od 0 lub null. Sprawdź jego Start i Stop przed porównaniem z tłumaczeniem. Zmiany w VO#2 nie są zapisywane.
+FrameToMs(frame) — Zamienia numer klatki liczony od 0 na czas zaokrąglony do najbliższej ms. Przy 25 kl./s klatka 3 odpowiada 120 ms. Bez FPS zwraca null.
+MsToFrame(ms) — Zamienia czas w ms na najbliższy numer klatki od 0. Bez FPS zwraca null. Wartość 0 oznacza pierwszą klatkę.
+Video — Obiekt z metadanymi obrazu i ścieżek audio. Sprawdź HasVideo przed użyciem wymiarów i Fps przed obliczeniami czasu klatek.
+
+var frame = VSSRS.MsToFrame(120);
+if (frame !== null) ScriptLog(frame);
+
+VSSRS.Video
+> Metadane filmu i ścieżek audio. Sprawdź Fps przed obliczeniami na klatkach.
+HasVideo — Czy materiał zawiera obraz. Dla pliku z samym dźwiękiem możesz nadal korzystać z AudioTracks.
+Width — Szerokość w pikselach.
+Height — Wysokość w pikselach.
+Fps — Liczba klatek na sekundę jako liczba zmiennoprzecinkowa lub null. Do dokładnego zapisu wartości ułamkowej użyj FpsRatio.
+FpsRatio — Para [licznik, mianownik], np. [24000, 1001], lub null przy braku FPS. Pozwala uniknąć zaokrąglania do 23,976.
+Codec — Kodek wideo.
+DurationMs — Długość całego materiału w ms. Czas wyświetlania pojedynczego napisu znajdziesz w CurrentSub.DurationMs.
+AspectRatio — Proporcje obrazu.
+TenBit — Czy obraz jest 10-bitowy?
+AudioTracks — Tablica ścieżek audio. Label zawiera etykietę, Codec nazwę kodeka, Channels liczbę kanałów, a Center informację o kanale centralnym.
+AudioTrack — Numer wybranej ścieżki od 1. Pobierz jej dane przez AudioTracks[AudioTrack - 1] i sprawdź, czy element istnieje.
+Channels — Liczba kanałów wybranej ścieżki lub null, gdy brak danych. Obecność kanału centralnego sprawdź osobno w AudioTracks.
+
+var v = VSSRS.Video;
+var audio = v.AudioTracks[v.AudioTrack - 1];
+if (audio) ScriptLog(audio.Label);
+
+Global
+> Funkcje dostępne bez nazwy obiektu.
+ScriptLog(message) — Dodaje komunikat do dziennika testu. Argument jest zamieniany na tekst. Aby zobaczyć pola obiektu, przekaż JSON.stringify(obiekt). Limit wynosi 200 wpisów.
+LoadScript(path) — Ładuje raz na uruchomienie wbudowaną bibliotekę common.js, tools.js, itasa.js lub difflib.js. Możesz użyć ścieżki common/common.js. Nieznana nazwa powoduje błąd.
+
+var s = VSSCore.GetFirstSelected();
+if (s) ScriptLog(s.Actor + " · " + s.Text);
+
+Actions
+> Zarejestruj globalny obiekt pod jego nazwą. Akcja działa na żądanie użytkownika.
+onExecute() — Kod uruchamiany po wybraniu akcji.
+
+var LogActor = {
+  onExecute: function() {
+    var s = VSSCore.GetFirstSelected();
+    if (s) ScriptLog(s.Actor);
+  }
+};
+VSSCore.RegisterJavascriptAction("LogActor", "Actor", "");

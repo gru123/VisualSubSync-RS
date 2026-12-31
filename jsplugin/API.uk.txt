@@ -1,0 +1,158 @@
+VisualSubSync RS · JavaScript API 1
+Ctrl+F · Пошук
+
+VSSPlugin
+> Правило перевірки. Рушій викликає HasError для кожного субтитру. Необов’язкова FixError виправляє за запитом.
+Name — Назва правила в налаштуваннях і звіті. Не змінюйте її між версіями, це ключ параметрів і кольору.
+Description — Опишіть, що виявляє правило, коли повідомляє про проблему й що виправляє автоматично.
+Color — Типовий колір у звіті як число 0xRRGGBB, наприклад 0x4488FF. Налаштування мають пріоритет.
+Message — Повідомлення, коли HasError повертає true. Для виміряних значень поверніть рядок безпосередньо з HasError.
+Languages — Цільові мови, наприклад ["pl", "cs"]. RS порівнює базовий код словника (pl_PL відповідає pl). Пропустіть поле або вкажіть [] для всіх. Налаштування користувача пріоритетні.
+ExcludedLanguages — Винятки, як-от ["fr", "it"], мають перевагу над Languages. «Усі мови» ігнорує обидва списки.
+ConflictsWith — Файли плагінів, наприклад ["typography.js"]. Достатньо однієї заяви про конфлікт. Якщо для мови доступні обидва, виберіть один. Ручні тести виконуються окремо.
+HasError(CurrentSub, PreviousSub, NextSub) — Перевіряє один субтитр. Поверніть порожній рядок або false за відсутності проблеми, опис для звіту чи true для Message. Перед виправленням перевірка повторюється.
+FixError(CurrentSub, PreviousSub, NextSub) — Необов’язкове виправлення. Змінюйте Text, Actor, Start або Stop в об’єкті субтитру. Повернене значення ігнорується.
+ParamLimit — Приклад параметра. Почніть назву з Param, задайте Value і читайте this.ParamLimit.Value у методах правила.
+
+Parameters
+> Кожне поле Param… у VSSPlugin визначає налаштування, наприклад this.ParamLimit.Value.
+Value — Типове значення, яке користувач може змінити.
+Unit — Коротка позначка в таблиці, наприклад ms. Автоматичного перерахунку немає.
+Description — Опишіть призначення, діапазон і спеціальні значення, як-от нуль.
+
+var VSSPlugin = {
+  Name: "Duration check",
+  Color: 0x4488FF,
+  Languages: ["pl", "en"],
+  ParamLimit: { Value: 800, Unit: "ms" },
+  HasError: function(s) {
+    return s.DurationMs < this.ParamLimit.Value
+      ? "Too short" : "";
+  }
+};
+
+CurrentSub
+> Субтитр для HasError чи FixError. PreviousSub і NextSub мають такі самі поля. Відсутні сусіди мають значення null.
+Actor — Призначений персонаж або порожній рядок. Змінюється незалежно від тексту.
+Text — Увесь текст із тегами й \r\n. Редагуйте тут для збереження формату. Присвоєння замінює весь текст.
+StrippedText — Текст без тегів ASS і HTML для підрахунку видимих символів. Обчислюється під час читання. Зміни записуйте в Text.
+Start — Початок у мс від початку медіа. Зміна лише Start змінює тривалість. Перевірте інтервал до PreviousSub.
+Stop — Кінець у мс. Під час подовження перевірте NextSub.Start і залиште щонайменше VSSCore.MinimumBlank.
+DurationMs — Тривалість у мс, Stop − Start. Змінюйте через Start чи Stop. Перед діленням перевірте, що значення додатне.
+Index — Номер від 1. Для GetSubAt передайте Index − 1, для DeleteSubtitle — Index.
+Style — Назва стилю для фільтрування, наприклад Default в ASS. Зміни скрипта не зберігаються.
+text — Інша назва Text.
+start — Інша назва Start.
+stop — Інша назва Stop.
+index — Номер від 1, як Index.
+
+var first = VSSCore.GetSubAt(0);
+if (first) ScriptLog(first.Index); // 1
+
+VSSCore
+> Субтитри, виділення, налаштування й дії. GetSubAt від 0, Index і DeleteSubtitle від 1.
+GetSubCount() — Кількість усіх рядків перекладу, включно з невибраними. Останній індекс GetSubAt на 1 менший.
+GetSubAt(i) — Субтитр за індексом i від 0 або null. GetSubAt(0) має Index 1.
+GetFirst() — Перший субтитр списку або null. Далі використовуйте GetNext.
+GetNext(sub) — Наступний після об’єкта на кшталт CurrentSub незалежно від виділення, наприкінці null.
+GetPrevious(sub) — Попередній або null для першого рядка. Перевірте перед читанням Stop.
+GetFirstSelected() — Перший вибраний субтитр або null, навіть для несуміжних рядків.
+GetNextSelected(sub) — Наступний вибраний після sub або null. Пропускає невибрані рядки.
+GetVOCount() — Кількість субтитрів першого оригіналу VO. Може відрізнятися від перекладу.
+GetVOAt(i) — Субтитр VO за індексом від 0 або null. За іншого поділу порівняйте Start і Stop. Зміни не зберігаються.
+DeleteSubtitle(index) — Позначає для видалення після виконання. Номер від 1, як CurrentSub.Index. Для коректного номера true, інакше false.
+GetAudioCursorPosition() — Позиція курсора хвилі в мс, інакше поточний час відтворення.
+GetTargetLanguage() — Код мови словника, наприклад pl для pl_PL. Не визначає мову аудіо.
+GetTextSelectionStart() — Початок виділення в одиницях UTF-16 від 0. Поєднуйте з GetTextSelectionLength і slice.
+GetTextSelectionLength() — Довжина в одиницях UTF-16, 0 без виділення. CRLF займає дві одиниці.
+GetPluginParamValue(name, key) — Name правила й повний ключ, як ParamLimit. За відсутності повертає 0, що також може бути коректним значенням.
+MeasureStringWidth(font, size, bold, text) — Ширина тексту за виміром RS. Перші три аргументи ігноруються.
+RegisterJavascriptAction(id, label, shortcut) — Реєструє дію JS. id називає глобальний об’єкт з onExecute, label задає видиму назву, shortcut задає клавіші.
+MinimumBlank — Мінімальний інтервал у мс між Stop і наступним Start. Подовжуйте до NextSub.Start − MinimumBlank.
+MinimumDuration — Мінімальна тривалість у мс із налаштувань перевірки. Порівняйте з CurrentSub.DurationMs.
+MaximumDuration — Максимальна тривалість у мс для обмеження виправлень.
+CpsTarget — Обмеження символів за секунду. Кількість помножте на 1000 і поділіть на DurationMs.
+RsTargetIndex — Індекс сумісності зі старими скриптами, зараз 3. Цільове значення в RsTargetX100.
+RsTargetX100 — Цільова швидкість читання, помножена на 100. RS 20 і 23 дають 2000 і 2300.
+IsUnicode — Завжди true.
+
+var s = VSSCore.GetFirstSelected();
+while (s) {
+  ScriptLog(s.Index + " · " + s.Actor);
+  s = VSSCore.GetNextSelected(s);
+}
+
+SceneChange
+> Позначки сцен і зони безпеки. Час у мілісекундах.
+Visible — Видимість на хвилі. Приховування зберігає час змін сцен. Кількість через GetCount().
+StartOffset — Відступ до зміни сцени в мс. Початок у t − StartOffset.
+StopOffset — Відступ після зміни сцени в мс. Кінець у t + StopOffset.
+FilterOffset — Поріг фільтра зон усередині субтитру в мс. GetNext і GetPrevious шукають серед усіх змін сцен.
+GetCount() — Кількість завантажених змін сцен, 0 для порожнього списку й до аналізу.
+GetAt(i) — Індекс від 0 до GetCount() − 1. Час зміни в мс або −1 поза списком. Час 0 допустимий.
+GetNext(t) — Перша зміна від t включно в мс або −1. Передайте t + 1 для виключення t.
+GetPrevious(t) — Остання зміна до t включно в мс або −1. Передайте t − 1 для виключення t.
+Contains(start, stop) — true для зміни між start і stop у мс включно. Щоб виключити межі, зсуньте обидві на 1 мс усередину.
+
+var s = VSSCore.GetFirst();
+if (s && SceneChange.Contains(s.Start, s.Stop)) {
+  ScriptLog(SceneChange.GetNext(s.Start));
+}
+
+VSSRS
+> Розширення RS для VO#2, мовців, метаданих і перетворення кадрів.
+Version — Версія API RS, зараз 1. У старих програмах спочатку перевірте typeof VSSRS !== "undefined".
+ActiveIndex — Активний рядок від 0. До читання полів перевірте результат VSSCore.GetSubAt(VSSRS.ActiveIndex).
+SelectedIndices — Масив індексів від 0 для VSSCore.GetSubAt. Зміни масиву не впливають на виділення в редакторі.
+Selection — Виділення на хвилі як [start, end] у мс або null. Для рядків використовуйте SelectedIndices.
+EditLocked — Логічне значення блокування редагування в поточному режимі. Перевірте перед змінами.
+SubtitleFormat — Розширення без крапки, як ass чи srt, для обробки тегів формату.
+SupportsActors — Підтримка Actor. Для SRT також true, призначення зберігаються у проєкті VSSPRJ.
+Speakers — Фрагменти мовців зі Start і Stop у мс, ідентифікатором голосу Id та Name або порожнім рядком. Один субтитр може перекривати кілька фрагментів.
+GetVO2Count() — Кількість субтитрів другого оригіналу VO#2, 0 для порожньої доріжки. Для першого VSSCore.GetVOCount().
+GetVO2At(i) — Субтитр VO#2 за індексом від 0 або null. Перед порівнянням перевірте Start і Stop. Зміни не зберігаються.
+FrameToMs(frame) — Номер кадру від 0 у цілих мс з округленням. За 25 fps кадр 3 відповідає 120 мс. Без FPS повертає null.
+MsToFrame(ms) — Мілісекунди в номер найближчого кадру від 0. Без FPS повертає null.
+Video — Метадані потоків відео й аудіо. Перевірте HasVideo перед читанням розмірів і Fps перед розрахунком часу.
+
+var frame = VSSRS.MsToFrame(120);
+if (frame !== null) ScriptLog(frame);
+
+VSSRS.Video
+> Метадані відео й аудіо. Перевірте Fps перед розрахунком кадрів.
+HasVideo — Наявність відео. AudioTracks доступне й для файлів лише зі звуком.
+Width — Ширина в пікселях.
+Height — Висота в пікселях.
+Fps — Кадри за секунду як число з рухомою комою або null. Точний дріб у FpsRatio.
+FpsRatio — [чисельник, знаменник], наприклад [24000, 1001], або null без FPS. Уникає округлення до 23,976.
+Codec — Відеокодек.
+DurationMs — Загальна тривалість у мс. Для окремого субтитру використовуйте CurrentSub.DurationMs.
+AspectRatio — Співвідношення сторін відео.
+TenBit — Чи має відео глибину 10 біт.
+AudioTracks — Масив аудіодоріжок. Label задає назву, Codec кодек, Channels кількість каналів, Center наявність центрального каналу.
+AudioTrack — Вибрана доріжка від 1. Перевірте наявність AudioTracks[AudioTrack - 1].
+Channels — Кількість вибраних каналів або null. Окремо перевірте Center у відповідному елементі AudioTracks.
+
+var v = VSSRS.Video;
+var audio = v.AudioTracks[v.AudioTrack - 1];
+if (audio) ScriptLog(audio.Label);
+
+Global
+> Функції без префікса об’єкта.
+ScriptLog(message) — Записує аргумент як текст у журнал тестів до 200 записів. Для перегляду полів передайте JSON.stringify(object).
+LoadScript(path) — Завантажує common.js, tools.js, itasa.js або difflib.js раз за запуск. Можна вказати шлях common/common.js. Невідомі назви спричиняють помилку.
+
+var s = VSSCore.GetFirstSelected();
+if (s) ScriptLog(s.Actor + " · " + s.Text);
+
+Actions
+> Зареєструйте глобальний об’єкт за назвою. Дії виконуються за запитом користувача.
+onExecute() — Код, що виконується після вибору дії.
+
+var LogActor = {
+  onExecute: function() {
+    var s = VSSCore.GetFirstSelected();
+    if (s) ScriptLog(s.Actor);
+  }
+};
+VSSCore.RegisterJavascriptAction("LogActor", "Actor", "");

@@ -1,0 +1,10 @@
+[workspace]
+
+[package]
+name = "vss-align-test"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+wav2vec2-rs = { path = "cache/wav2vec2-rs-0.0.1", features = ["wgpu-dp"] }

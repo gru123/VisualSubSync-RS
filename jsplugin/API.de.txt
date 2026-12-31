@@ -1,0 +1,158 @@
+VisualSubSync RS · JavaScript API 1
+Ctrl+F · Suchen
+
+VSSPlugin
+> Prüfregel. Die Engine ruft HasError für jeden Untertitel auf. FixError korrigiert auf Wunsch.
+Name — Regelname in Einstellungen und Fehlerbericht. Als Schlüssel für Parameter und Farbe über Versionen hinweg beibehalten.
+Description — Erklären Sie Erkennung, Meldebedingungen und automatische Korrektur.
+Color — Standardfarbe im Bericht als Zahl 0xRRGGBB, z. B. 0x4488FF. Einstellungen haben Vorrang.
+Message — Meldung bei true von HasError. Für Messwerte direkt eine Zeichenkette aus HasError zurückgeben.
+Languages — Zielsprachen, z. B. ["pl", "cs"]. RS vergleicht den Wörterbuch-Basiscode (pl_PL entspricht pl). Weglassen oder [] für alle. Benutzereinstellungen haben Vorrang.
+ExcludedLanguages — Ausnahmen wie ["fr", "it"] haben Vorrang vor Languages. „Alle Sprachen“ ignoriert beide Listen.
+ConflictsWith — Plugin-Dateien, z. B. ["typography.js"]. Eine Konflikterklärung reicht. Bei gleicher Zielsprache ein Plugin wählen. Manuelle Tests laufen getrennt.
+HasError(CurrentSub, PreviousSub, NextSub) — Prüft einen Untertitel. Leerstring oder false bei Erfolg, Beschreibung für den Bericht oder true für Message. Vor Korrektur erneut geprüft.
+FixError(CurrentSub, PreviousSub, NextSub) — Optionale Korrektur. Text, Actor, Start oder Stop direkt am Untertitel ändern. Rückgabewert ignoriert.
+ParamLimit — Beispielparameter. Namen mit Param beginnen, Value setzen und this.ParamLimit.Value in Regelmethoden lesen.
+
+Parameters
+> Jedes Feld Param… in VSSPlugin erzeugt eine Einstellung, etwa this.ParamLimit.Value.
+Value — Änderbarer Standardwert.
+Unit — Kurze Einheit wie ms in der Tabelle. Keine automatische Umrechnung.
+Description — Zweck, Bereich und Sonderwerte wie null erklären.
+
+var VSSPlugin = {
+  Name: "Duration check",
+  Color: 0x4488FF,
+  Languages: ["pl", "en"],
+  ParamLimit: { Value: 800, Unit: "ms" },
+  HasError: function(s) {
+    return s.DurationMs < this.ParamLimit.Value
+      ? "Too short" : "";
+  }
+};
+
+CurrentSub
+> Untertitel für HasError oder FixError. PreviousSub und NextSub haben dieselben Felder. Fehlende Nachbarn sind null.
+Actor — Zugeordnete Figur oder leere Zeichenkette. Unabhängig vom Text änderbar.
+Text — Gesamter Text mit Tags und \r\n. Für Formatierung hier bearbeiten. Zuweisung ersetzt alles.
+StrippedText — Text ohne ASS- und HTML-Tags zum Zählen sichtbarer Zeichen. Bei Zugriff berechnet, Änderungen in Text schreiben.
+Start — Anfang in ms ab Medienbeginn. Alleinige Änderung ändert die Dauer. Abstand zu PreviousSub prüfen.
+Stop — Ende in ms. Beim Verlängern NextSub.Start prüfen und mindestens VSSCore.MinimumBlank freilassen.
+DurationMs — Anzeigedauer in ms, Stop − Start. Über Start oder Stop ändern. Vor Division auf positiven Wert prüfen.
+Index — Nummer ab 1. Index − 1 für GetSubAt, Index für DeleteSubtitle.
+Style — Stilname zum Filtern, etwa Default in ASS. Skriptänderungen werden nicht gespeichert.
+text — Alias für Text.
+start — Alias für Start.
+stop — Alias für Stop.
+index — Nummer ab 1 wie Index.
+
+var first = VSSCore.GetSubAt(0);
+if (first) ScriptLog(first.Index); // 1
+
+VSSCore
+> Untertitel, Auswahl, Einstellungen und Aktionen. GetSubAt zählt ab 0, Index und DeleteSubtitle ab 1.
+GetSubCount() — Alle Zeilen der Übersetzung einschließlich nicht ausgewählter. Letzter GetSubAt-Index ist die Anzahl minus 1.
+GetSubAt(i) — Untertitel an Position i ab 0 oder null. GetSubAt(0) hat Index 1.
+GetFirst() — Erster Untertitel der Liste oder null. Weiter mit GetNext.
+GetNext(sub) — Nachfolger eines Objekts wie CurrentSub unabhängig von Auswahl, am Ende null.
+GetPrevious(sub) — Vorgänger oder null bei erster Zeile. Vor Zugriff auf Stop prüfen.
+GetFirstSelected() — Erster ausgewählter Untertitel oder null, auch bei lückenhafter Auswahl.
+GetNextSelected(sub) — Nächster ausgewählter Untertitel nach sub oder null. Überspringt nicht ausgewählte Zeilen.
+GetVOCount() — Anzahl der Untertitel im ersten Original VO. Kann von der Übersetzung abweichen.
+GetVOAt(i) — VO-Untertitel ab Index 0 oder null. Bei anderer Aufteilung Start und Stop vergleichen. Änderungen werden nicht gespeichert.
+DeleteSubtitle(index) — Zum Löschen nach Ausführung markieren. Nummer ab 1 wie CurrentSub.Index. Bei gültiger Nummer true, sonst false.
+GetAudioCursorPosition() — Cursorposition der Wellenform in ms, sonst aktuelle Wiedergabezeit.
+GetTargetLanguage() — Wörterbuchsprache, z. B. pl für pl_PL. Keine Erkennung der Audiosprache.
+GetTextSelectionStart() — Auswahlbeginn in UTF-16-Einheiten ab 0. Mit GetTextSelectionLength und slice verwenden.
+GetTextSelectionLength() — Länge in UTF-16-Einheiten, 0 ohne Auswahl. CRLF zählt doppelt.
+GetPluginParamValue(name, key) — Name der Regel und vollständiger Schlüssel wie ParamLimit. Bei fehlendem Eintrag 0, auch als Einstellung möglich.
+MeasureStringWidth(font, size, bold, text) — Textbreite nach RS-Messung. Die ersten drei Argumente werden ignoriert.
+RegisterJavascriptAction(id, label, shortcut) — Registriert eine JS-Aktion. id bezeichnet ein globales Objekt mit onExecute, label den Anzeigenamen und shortcut das Tastenkürzel.
+MinimumBlank — Mindestabstand in ms zwischen Stop und nächstem Start. Höchstens bis NextSub.Start − MinimumBlank verlängern.
+MinimumDuration — Mindestdauer in ms aus den Prüfoptionen. Mit CurrentSub.DurationMs vergleichen.
+MaximumDuration — Höchstdauer in ms als Grenze für Korrekturen.
+CpsTarget — Zeichen pro Sekunde. Zeichenzahl mal 1000 geteilt durch DurationMs.
+RsTargetIndex — Kompatibilitätsindex für alte Skripte, derzeit 3. Zielwert aus RsTargetX100 lesen.
+RsTargetX100 — Ziel-Lesegeschwindigkeit mal 100. RS 20 und 23 ergeben 2000 und 2300.
+IsUnicode — Immer true.
+
+var s = VSSCore.GetFirstSelected();
+while (s) {
+  ScriptLog(s.Index + " · " + s.Actor);
+  s = VSSCore.GetNextSelected(s);
+}
+
+SceneChange
+> Szenenmarken und Sicherheitszonen. Zeiten in Millisekunden.
+Visible — Sichtbarkeit in der Wellenform. Ausblenden erhält Schnittzeiten. Anzahl mit GetCount().
+StartOffset — Schutzabstand vor dem Schnitt in ms. Beginn bei t − StartOffset.
+StopOffset — Schutzabstand nach dem Schnitt in ms. Ende bei t + StopOffset.
+FilterOffset — Filtergrenze in ms für Zonen innerhalb eines Untertitels. GetNext und GetPrevious durchsuchen alle Schnitte.
+GetCount() — Anzahl geladener Schnitte, 0 bei leerer Liste und vor Analyse.
+GetAt(i) — Index 0 bis GetCount() − 1. Schnittzeit in ms oder −1 außerhalb. Zeit 0 ist gültig.
+GetNext(t) — Erster Schnitt ab t in ms oder −1. Mit t + 1 den Zeitpunkt t ausschließen.
+GetPrevious(t) — Letzter Schnitt bis einschließlich t in ms oder −1. Mit t − 1 den Zeitpunkt t ausschließen.
+Contains(start, stop) — true bei Schnitt zwischen start und stop in ms einschließlich Grenzen. Für offenen Bereich beide Grenzen um 1 ms nach innen versetzen.
+
+var s = VSSCore.GetFirst();
+if (s && SceneChange.Contains(s.Start, s.Stop)) {
+  ScriptLog(SceneChange.GetNext(s.Start));
+}
+
+VSSRS
+> RS-Erweiterungen für VO#2, Sprecher, Metadaten und Bildumrechnung.
+Version — RS-API-Version, derzeit 1. Bei älteren Hosts vorher typeof VSSRS !== "undefined" prüfen.
+ActiveIndex — Aktive Zeile ab 0. Ergebnis von VSSCore.GetSubAt(VSSRS.ActiveIndex) vor Feldzugriff prüfen.
+SelectedIndices — Indexarray ab 0 für VSSCore.GetSubAt. Änderungen beeinflussen die Auswahl im Editor nicht.
+Selection — Auswahl in der Wellenform als [start, end] in ms oder null. Zeilen über SelectedIndices abrufen.
+EditLocked — Gibt an, ob der Modus Änderungen sperrt. Vor Aktionen prüfen.
+SubtitleFormat — Dateiendung ohne Punkt wie ass oder srt für formatspezifische Tags.
+SupportsActors — Unterstützung für Actor. Auch bei SRT true, die Zuordnungen liegen im VSSPRJ-Projekt.
+Speakers — Sprechersegmente mit Start und Stop in ms, Stimmkennung Id und Name oder Leerstring. Ein Untertitel kann mehrere Segmente überlappen.
+GetVO2Count() — Untertitelzahl im zweiten Original VO#2, 0 bei leerer Spur. Für das erste VSSCore.GetVOCount() verwenden.
+GetVO2At(i) — VO#2-Untertitel ab Index 0 oder null. Vor Vergleich Start und Stop prüfen. Änderungen werden nicht gespeichert.
+FrameToMs(frame) — Bildnummer ab 0 in gerundete ms. Bei 25 fps entspricht Bild 3 genau 120 ms. Ohne FPS null.
+MsToFrame(ms) — Millisekunden zur nächsten Bildnummer ab 0 runden. Ohne FPS null.
+Video — Metadaten der Video- und Audioströme. Vor Abmessungen HasVideo, vor Zeitberechnungen Fps prüfen.
+
+var frame = VSSRS.MsToFrame(120);
+if (frame !== null) ScriptLog(frame);
+
+VSSRS.Video
+> Video- und Audiometadaten. Vor Bildberechnungen Fps prüfen.
+HasVideo — Gibt an, ob Video vorhanden ist. AudioTracks ist auch bei reinen Audiodateien verfügbar.
+Width — Breite in Pixeln.
+Height — Höhe in Pixeln.
+Fps — Bilder pro Sekunde als Gleitkommazahl oder null. Exakter Bruch über FpsRatio.
+FpsRatio — [Zähler, Nenner], z. B. [24000, 1001], oder null ohne FPS. Vermeidet Rundung auf 23,976.
+Codec — Videocodec.
+DurationMs — Gesamtdauer in ms. Für einzelne Untertitel CurrentSub.DurationMs lesen.
+AspectRatio — Seitenverhältnis des Videos.
+TenBit — Gibt an, ob das Video 10 Bit hat.
+AudioTracks — Audiospuren mit Anzeigename Label, Codec, Kanalzahl Channels und Center für den Center-Kanal.
+AudioTrack — Gewählte Spur ab 1. Existenz von AudioTracks[AudioTrack - 1] prüfen.
+Channels — Anzahl gewählter Kanäle oder null. Center im passenden AudioTracks-Eintrag getrennt prüfen.
+
+var v = VSSRS.Video;
+var audio = v.AudioTracks[v.AudioTrack - 1];
+if (audio) ScriptLog(audio.Label);
+
+Global
+> Funktionen ohne Objektpräfix.
+ScriptLog(message) — Schreibt das Argument als Text ins Testprotokoll mit bis zu 200 Einträgen. Für Felder JSON.stringify(object) übergeben.
+LoadScript(path) — Lädt common.js, tools.js, itasa.js oder difflib.js einmal pro Lauf. Pfade wie common/common.js erlaubt. Unbekannte Namen lösen Fehler aus.
+
+var s = VSSCore.GetFirstSelected();
+if (s) ScriptLog(s.Actor + " · " + s.Text);
+
+Actions
+> Globales Objekt unter seinem Namen registrieren. Aktionen laufen auf Benutzerwunsch.
+onExecute() — Code bei Auswahl der Aktion.
+
+var LogActor = {
+  onExecute: function() {
+    var s = VSSCore.GetFirstSelected();
+    if (s) ScriptLog(s.Actor);
+  }
+};
+VSSCore.RegisterJavascriptAction("LogActor", "Actor", "");

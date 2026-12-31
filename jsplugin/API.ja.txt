@@ -1,0 +1,158 @@
+VisualSubSync RS · JavaScript API 1
+Ctrl+F · 検索
+
+VSSPlugin
+> 字幕のチェックを定義します。各字幕に対して HasError が呼ばれ、修正時には任意の FixError が実行されます。
+Name — 環境設定とエラー一覧に表示する規則名です。設定値と色の保存に使うため、更新時も変更しないでください。
+Description — 検出内容、報告条件、自動修正の内容を環境設定で説明します。
+Color — エラーの既定色です。0x4488FF などの数値 0xRRGGBB を指定します。環境設定の色が優先されます。
+Message — HasError が true を返すと表示されます。実測時間などを含める場合は HasError から文字列を返します。
+Languages — 対象言語の配列です。例は ["pl", "cs"]。辞書の基本言語で比較するため pl_PL は pl に一致します。省略または [] で全言語に対応します。ユーザー設定が優先されます。
+ExcludedLanguages — 除外言語の配列です。例は ["fr", "it"]。Languages より優先されます。プラグイン設定で全言語を選ぶと両方のリストを無視します。
+ConflictsWith — 競合するプラグインのファイル名です。例は ["typography.js"]。片方で宣言すれば十分です。両方が対象言語に該当する場合は一方を選びます。手動テストは個別に実行されます。
+HasError(CurrentSub, PreviousSub, NextSub) — 字幕を1件チェックします。問題なしは空文字列か false、問題ありは説明文、Message を使う場合は true を返します。修正前に再チェックされます。
+FixError(CurrentSub, PreviousSub, NextSub) — 任意の修正処理です。字幕の Text、Actor、Start、Stop に直接代入します。戻り値は無視されます。
+ParamLimit — 設定例です。名前を Param で始め、Value を指定します。規則内で this.ParamLimit.Value を読むとユーザー設定が反映されます。
+
+Parameters
+> VSSPlugin の各 Param… フィールドが環境設定の項目になります。例として this.ParamLimit.Value で参照します。
+Value — ユーザーが変更できる既定値です。
+Unit — パラメーター表の短い単位名です。ms などを指定します。単位に基づく換算は行いません。
+Description — 設定の用途、範囲、ゼロなどの特殊な値の意味を説明します。
+
+var VSSPlugin = {
+  Name: "Duration check",
+  Color: 0x4488FF,
+  Languages: ["pl", "en"],
+  ParamLimit: { Value: 800, Unit: "ms" },
+  HasError: function(s) {
+    return s.DurationMs < this.ParamLimit.Value
+      ? "Too short" : "";
+  }
+};
+
+CurrentSub
+> HasError または FixError に渡される字幕です。PreviousSub と NextSub も同じ構造で、前後の字幕がない場合は null です。
+Actor — 字幕の役名です。空文字列は未指定を表します。修正や操作で本文とは別に Actor を設定できます。
+Text — タグと改行 \r\n を含む全文です。書式を保つにはこの値を編集します。代入すると全文が置き換わります。
+StrippedText — ASS と HTML のタグを除いた本文です。表示文字数の計算に使います。参照時に算出されるため、変更は Text に書き込みます。
+Start — メディア先頭からの表示開始時刻（ミリ秒）です。Start だけを変更すると表示時間も変わります。PreviousSub との間隔を確認してください。
+Stop — 表示終了時刻（ミリ秒）です。延長時は NextSub.Start を確認し、VSSCore.MinimumBlank 以上の間隔を空けます。
+DurationMs — 表示時間は Stop − Start（ミリ秒）です。Start または Stop で変更します。割る前に正の値か確認してください。
+Index — 1から始まる字幕番号です。GetSubAt には Index − 1、DeleteSubtitle には Index を渡します。
+Style — ASS の Default などのスタイル名です。絞り込みに使えます。スクリプトによる変更は保存されません。
+text — Text の別名です。
+start — Start の別名です。
+stop — Stop の別名です。
+index — Index と同じく1から始まる字幕番号です。
+
+var first = VSSCore.GetSubAt(0);
+if (first) ScriptLog(first.Index); // 1
+
+VSSCore
+> 字幕、選択範囲、設定、編集操作にアクセスします。GetSubAt は0、Index と DeleteSubtitle は1から始まります。
+GetSubCount() — 未選択の行も含む翻訳トラックの総行数です。1を引くと GetSubAt の最大インデックスになります。
+GetSubAt(i) — 0から始まる位置 i の字幕を返します。範囲外は null です。GetSubAt(0) の Index は1です。
+GetFirst() — 一覧の先頭の字幕を返します。空なら null です。GetNext で順に取得できます。
+GetNext(sub) — CurrentSub などの字幕を渡します。選択状態に関係なく次の字幕を返し、末尾では null を返します。
+GetPrevious(sub) — 字幕を渡すと直前の字幕を返します。先頭なら null です。Stop を読む前に確認してください。
+GetFirstSelected() — 選択された最初の字幕です。未選択なら null です。離れた選択行もここから順に取得できます。
+GetNextSelected(sub) — sub の後にある次の選択字幕を返します。未選択の行は飛ばし、該当行がなければ null を返します。
+GetVOCount() — 最初の参照トラック VO の字幕数です。翻訳の件数とは異なる場合があります。
+GetVOAt(i) — 0から始まる位置の VO 字幕です。範囲外は null です。分割が異なる場合は Start と Stop を比較します。VO の変更は保存されません。
+DeleteSubtitle(index) — 実行後に削除する字幕を指定します。CurrentSub.Index など1から始まる番号を渡します。有効なら true、範囲外なら false を返します。
+GetAudioCursorPosition() — 波形カーソルの位置（ミリ秒）です。未設定なら現在の再生時刻を使います。
+GetTargetLanguage() — 辞書の言語コードです。pl_PL なら pl です。音声言語ではなく辞書の設定を示します。
+GetTextSelectionStart() — 選択開始位置を0から数えた UTF-16 単位で示します。GetTextSelectionLength と文字列の slice を併用します。
+GetTextSelectionLength() — 選択範囲の長さ（UTF-16 単位）です。未選択なら0です。CRLF は2単位です。
+GetPluginParamValue(name, key) — 規則の Name と ParamLimit などの完全なキーを指定します。規則やキーがなければ0を返します。0は有効な設定値でもあります。
+MeasureStringWidth(font, size, bold, text) — 文字列の幅です。RS は独自に測定し、最初の3引数を無視します。
+RegisterJavascriptAction(id, label, shortcut) — JS 操作にコマンドを登録します。id は onExecute を持つグローバルオブジェクト名、label は表示名、shortcut は宣言するショートカットです。
+MinimumBlank — 字幕の Stop と次の Start の最小間隔（ミリ秒）です。延長は NextSub.Start − MinimumBlank までにします。
+MinimumDuration — チェック設定の最短表示時間（ミリ秒）です。CurrentSub.DurationMs と比較します。
+MaximumDuration — 最長表示時間（ミリ秒）です。修正時の上限に使います。
+CpsTarget — 1秒あたりの文字数の上限です。文字数を1000倍し、ミリ秒単位の DurationMs で割ります。
+RsTargetIndex — 旧スクリプト用の互換インデックスです。現在は3を返します。実際の目標値は RsTargetX100 から取得します。
+RsTargetX100 — 目標読書速度の100倍です。RS 20 は2000、RS 23 は2300です。
+IsUnicode — 常に true です。
+
+var s = VSSCore.GetFirstSelected();
+while (s) {
+  ScriptLog(s.Index + " · " + s.Actor);
+  s = VSSCore.GetNextSelected(s);
+}
+
+SceneChange
+> シーンチェンジのマーカーと安全領域を扱います。時刻はミリ秒で指定します。
+Visible — 波形にマーカーを表示するかどうかです。非表示でも切り替え時刻は保持されます。件数は GetCount() で確認します。
+StartOffset — 切り替え前の余白（ミリ秒）です。切り替え時刻が t なら安全領域は t − StartOffset から始まります。
+StopOffset — 切り替え後の余白（ミリ秒）です。切り替え時刻が t なら安全領域は t + StopOffset で終わります。
+FilterOffset — 字幕内の安全領域を絞り込むしきい値（ミリ秒）です。GetNext と GetPrevious はすべての切り替えを検索します。
+GetCount() — 読み込んだ切り替えの数です。解析前など一覧が空なら0です。
+GetAt(i) — 0から GetCount() − 1 までの位置を指定します。切り替え時刻（ミリ秒）を返し、範囲外なら −1 を返します。時刻0は有効です。
+GetNext(t) — t 以降の最初の切り替え時刻（ミリ秒）です。なければ −1 です。t を除くには t + 1 を渡します。
+GetPrevious(t) — t 以前の最後の切り替え時刻（ミリ秒）です。なければ −1 です。t を除くには t − 1 を渡します。
+Contains(start, stop) — start から stop までの両端を含む区間に切り替えがあれば true を返します。両端を除くには各端を1ミリ秒ずつ内側に移します。
+
+var s = VSSCore.GetFirst();
+if (s && SceneChange.Contains(s.Start, s.Stop)) {
+  ScriptLog(SceneChange.GetNext(s.Start));
+}
+
+VSSRS
+> VO#2、話者、メディア情報、フレーム変換に対応する VisualSubSync RS の拡張機能です。
+Version — RS API のバージョンです。現在は1です。旧版では参照前に typeof VSSRS !== "undefined" を確認してください。
+ActiveIndex — 現在行の位置（0始まり）です。VSSCore.GetSubAt(VSSRS.ActiveIndex) の結果を確認してから各項目を読みます。
+SelectedIndices — VSSCore.GetSubAt 用の0始まりのインデックス配列です。配列を編集してもエディターの選択は変わりません。
+Selection — 波形の選択範囲をミリ秒単位の [start, end] で返します。未選択なら null です。選択した字幕行は SelectedIndices で取得します。
+EditLocked — 現在のモードで編集がロックされているかを示す真偽値です。変更を準備する前に確認してください。
+SubtitleFormat — ass や srt など、先頭の点を除いた拡張子です。形式固有のタグ処理に使います。
+SupportsActors — エディターが Actor に対応するかを示します。SRT でも true を返し、役名は VSSPRJ プロジェクトに保存されます。
+Speakers — 話者ごとの区間です。Start と Stop はミリ秒、Id は声の識別子、Name は割り当てた名前または空文字列です。1件の字幕が複数区間に重なる場合があります。
+GetVO2Count() — 2番目の参照トラック VO#2 の字幕数です。空なら0です。最初のトラックには VSSCore.GetVOCount() を使います。
+GetVO2At(i) — 0始まりの位置で VO#2 の字幕を返します。範囲外なら null です。翻訳と比較する前に Start と Stop を確認します。VO#2 の変更は保存されません。
+FrameToMs(frame) — 0始まりのフレーム番号を最も近いミリ秒に変換します。25 fps では番号3が120ミリ秒です。フレームレート不明時は null です。
+MsToFrame(ms) — ミリ秒を最も近いフレーム番号に変換します。先頭は0です。フレームレート不明時は null です。
+Video — 映像と音声のストリーム情報です。寸法の取得前に HasVideo、フレーム時刻の計算前に Fps を確認します。
+
+var frame = VSSRS.MsToFrame(120);
+if (frame !== null) ScriptLog(frame);
+
+VSSRS.Video
+> 映像と音声のストリーム情報です。フレーム計算前に Fps を確認します。
+HasVideo — 映像の有無を示します。音声のみのファイルでも AudioTracks は使えます。
+Width — 幅（ピクセル）です。
+Height — 高さ（ピクセル）です。
+Fps — 毎秒のフレーム数を浮動小数点数で返します。不明なら null です。正確な分数は FpsRatio で取得します。
+FpsRatio — [分子, 分母] の組です。例は [24000, 1001]。不明なら null です。23.976 への丸めを避けられます。
+Codec — 映像コーデックです。
+DurationMs — メディア全体の長さ（ミリ秒）です。字幕単体の表示時間は CurrentSub.DurationMs で取得します。
+AspectRatio — 映像の縦横比です。
+TenBit — 映像が10ビットかどうかを示します。
+AudioTracks — 音声トラックの配列です。Label は表示名、Codec はコーデック名、Channels はチャンネル数、Center はセンターチャンネルの有無です。
+AudioTrack — 選択中のトラック番号です。1から始まります。AudioTracks[AudioTrack - 1] の要素が存在するか確認してください。
+Channels — 選択中のチャンネル数です。不明なら null です。対応する AudioTracks 要素の Center は別途確認します。
+
+var v = VSSRS.Video;
+var audio = v.AudioTracks[v.AudioTrack - 1];
+if (audio) ScriptLog(audio.Label);
+
+Global
+> オブジェクト名なしで呼び出せる関数です。
+ScriptLog(message) — テストログに記録を追加します。引数は文字列に変換されます。各項目を調べるには JSON.stringify(object) を渡します。上限は200件です。
+LoadScript(path) — 同梱ライブラリを実行ごとに1回読み込みます。common.js、tools.js、itasa.js、difflib.js が使えます。common/common.js のようなパスも有効です。未知の名前はエラーになります。
+
+var s = VSSCore.GetFirstSelected();
+if (s) ScriptLog(s.Actor + " · " + s.Text);
+
+Actions
+> グローバルオブジェクトを名前で登録します。操作はユーザーの指示で実行されます。
+onExecute() — 操作が選択されたときに実行するコードです。
+
+var LogActor = {
+  onExecute: function() {
+    var s = VSSCore.GetFirstSelected();
+    if (s) ScriptLog(s.Actor);
+  }
+};
+VSSCore.RegisterJavascriptAction("LogActor", "Actor", "");

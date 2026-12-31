@@ -1,0 +1,71 @@
+AsteriskOnMaskedText	Mark masked text with an asterisk	Oznacz zamaskowany tekst gwiazdką
+BreakSceneChanges	Allow crossing scene changes	Zezwalaj na przekraczanie zmian scen
+CheckBlancEnd	Check final punctuation	Sprawdzaj interpunkcję na końcu
+CheckLastCharComma	Check trailing commas	Sprawdzaj przecinki na końcu
+CheckLineLength	Check line length	Sprawdzaj długość wiersza
+CheckQuoteBalance	Check paired quotes	Sprawdzaj pary cudzysłowów
+CheckSpaceAfterDash	Check spacing after dashes	Sprawdzaj odstęp po myślniku
+CheckStartWithCapital	Check initial capital	Sprawdzaj wielką literę na początku
+DetectBadSplits	Detect poor line breaks	Wykrywaj błędne podziały wierszy
+Detection	Checks to run	Zakres kontroli
+DetectionLevel	Detection level	Poziom wykrywania
+DisableCheckAccentedLetter	Skip accented letters	Pomijaj litery z akcentami
+ErrorOnAcronymPlural	Flag plural acronyms	Zgłaszaj skrótowce w liczbie mnogiej
+FixableOverlap	Maximum overlap to fix	Maksymalne nakładanie do poprawy
+Font	Font	Czcionka
+IgnoreLinesOf	Ignore subtitles up to	Pomijaj napisy o długości do
+Interjections	Interjections	Wykrzykniki
+Interval2Subs	Interval for 2 subtitles	Odstęp dla 2 napisów
+Interval3Subs	Interval for 3 subtitles	Odstęp dla 3 napisów
+IntervalMax	Maximum interval	Maksymalny odstęp
+Italics	Italics	Kursywa
+ItalicsMaxGap	Maximum gap for italics	Maksymalny odstęp dla kursywy
+Language	Language	Język
+LimitStartDelay	Limit start delay	Ogranicz opóźnienie początku
+MaxAnticipation	Maximum lead time	Maksymalne wyprzedzenie
+MaxAnticipationAtSceneChange	Maximum lead at a scene change	Maksymalne wyprzedzenie przy zmianie sceny
+MaxCharsPerLine	Maximum characters per line	Maksimum znaków w wierszu
+MaxCps	Maximum CPS	Maksymalne CPS
+MaxDelay	Maximum delay	Maksymalne opóźnienie
+MaxGap	Maximum gap	Maksymalny odstęp
+MaxLines	Maximum lines	Maksymalna liczba wierszy
+MaxPerLine	Maximum characters per line	Maksimum znaków w wierszu
+MaxPerRiga	Maximum characters per line	Maksimum znaków w wierszu
+MaxPixelsPerLine	Maximum line width	Maksymalna szerokość wiersza
+MaxRs	Maximum reading speed	Maksymalna szybkość czytania
+MaxRsLevel	Upper reading speed threshold	Górny próg szybkości czytania
+MaxSbilancia	Maximum line length difference	Maksymalna różnica długości wierszy
+MaxSceneChanges	Maximum scene changes	Maksymalna liczba zmian scen
+MaxStartAdvance	Maximum start advance	Maksymalne przyspieszenie początku
+MaxStartMove	Maximum start adjustment	Maksymalne przesunięcie początku
+MinCps	Minimum CPS	Minimalne CPS
+MinDuration	Minimum duration	Minimalny czas wyświetlania
+MinOverlap	Minimum overlap	Minimalne nakładanie
+MinPerRiga	Minimum length to split	Minimalna długość do podziału
+MinRsLevel	Lower reading speed threshold	Dolny próg szybkości czytania
+Mode	Mode	Tryb
+NoNeedForTwoLines	Detect unnecessary line breaks	Wykrywaj zbędne podziały wierszy
+Optimize	Optimization mode	Tryb optymalizacji
+Quotes	Quotation marks	Cudzysłowy
+Regroup	Regroup subtitles	Przegrupuj napisy
+Repetitions	Repetitions	Powtórzenia
+SafeSplit	Safe line breaks	Bezpieczny podział wierszy
+ScenePause	Pause between scenes	Przerwa między scenami
+ServiceScenes	Service encounters	Sceny obsługi klienta
+StartRange	Start adjustment range	Zakres zmiany początku
+StopRange	End adjustment range	Zakres zmiany końca
+StrictMargin	Strict margin	Ścisły margines
+StrictMaxDuration	Maximum duration	Maksymalny czas wyświetlania
+StrictMaxPerLine	Strict character limit per line	Bezwzględny limit znaków w wierszu
+StrictMaxPixelsPerLine	Strict line width limit	Bezwzględny limit szerokości wiersza
+StrictMinDuration	Minimum duration	Minimalny czas wyświetlania
+Stutters	Stuttering	Jąkanie
+Tics	Verbal tics	Nawyki językowe
+Tolerance	Tolerance	Tolerancja
+ToleranceLevel	Tolerance level	Poziom tolerancji
+TwoConsecutiveHyphens	Two consecutive hyphens	Dwa kolejne łączniki
+TwoLinesException	Two-line exception	Wyjątek dla dwóch wierszy
+UnbalancedLinesRatio	Line imbalance threshold	Próg nierównowagi wierszy
+UnicodeTypography	Unicode typography	Typografia Unicode
+UseNarrowNoBreakSpace	Use narrow nonbreaking spaces	Używaj wąskich spacji nierozdzielających
+WrittenRegister	Written register	Język pisany

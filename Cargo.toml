@@ -1,0 +1,57 @@
+[package]
+name = "vss-dark"
+version = "0.1.0"
+authors = ["gru123"]
+edition = "2024"
+license = "GPL-2.0-only"
+
+[dependencies]
+rquickjs = { version = "=0.9.0", optional = true }
+roxmltree = "0.21.3"
+sha2 = { version = "0.11", optional = true }
+symspell_rs = { version = "=7.0.1", optional = true }
+chardetng = { version = "1.0", optional = true }
+encoding_rs = { version = "0.8", optional = true }
+libloading = {version="0.8", optional=true}
+raw-window-handle = {version="0.6", optional=true}
+tempfile = { version = "3", optional = true }
+image = { version = "0.25", default-features = false, optional = true }
+tree-sitter = {version="0.27", optional=true}
+tree-sitter-javascript = {version="0.23",optional=true}
+anyhow = { version="1", optional=true }
+lsp-types = {version="0.97",optional=true}
+ropey = {version="=2.0.0-beta.1",optional=true}
+gpui-kit = { version = "=1.0.0", features=["tree-sitter-javascript"], optional = true }
+rfd = { version = "0.15", optional = true }
+hound = "3.5"
+serde_json = "1"
+docx-rs = { version = "=0.4.22", default-features = false }
+regex = "1"
+serde = {version="1",features=["derive"]}
+zip = {version="8.6",default-features=false,features=["deflate"]}
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[build-dependencies]
+cc = "1"
+
+[features]
+default = ["gui"]
+gui = ["dep:tree-sitter","dep:tree-sitter-javascript","dep:anyhow","dep:lsp-types","dep:ropey","dep:rquickjs", "dep:sha2", "dep:symspell_rs", "dep:encoding_rs", "dep:chardetng", "dep:windows-sys", "dep:libloading","dep:raw-window-handle","dep:tempfile", "dep:image", "dep:gpui-kit", "dep:rfd"]
+ui-tests = ["gui", "gpui-kit/test-support"]
+
+[[bin]]
+name = "vss-dark"
+path = "src/main.rs"
+required-features = ["gui"]
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61.2", optional = true, features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_Graphics_Gdi", "Win32_UI_Controls_Dialogs"] }
+
+[target.'cfg(windows)'.build-dependencies]
+embed-resource = "3.0.12"
+
+# Report actual popup bounds to the native MPV child window.
+[patch.crates-io]
+gpui-component = { path = "vendor/gpui-component" }

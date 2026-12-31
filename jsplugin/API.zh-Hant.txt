@@ -1,0 +1,158 @@
+VisualSubSync RS · JavaScript API 1
+Ctrl+F · 搜尋
+
+VSSPlugin
+> 定義字幕檢查規則。引擎對每條字幕呼叫 HasError，並可按需呼叫可選的 FixError 進行修正。
+Name — 偏好設定和錯誤報告中顯示的規則名稱。引數和顏色按此名稱儲存，升級時請保持名稱不變。
+Description — 在偏好設定中說明規則檢查的內容、報錯條件以及自動修正會修改哪些內容。
+Color — 錯誤報告中的預設標記顏色。使用 0xRRGGBB 數值，如 0x4488FF。偏好設定中設定的顏色優先。
+Message — HasError 返回 true 時顯示的訊息。要包含實測時長等變數，請讓 HasError 直接返回字串。
+Languages — 目標語言陣列，如 ["pl", "cs"]。RS 比較詞典的基礎語言程式碼，因此 pl_PL 匹配 pl。省略或使用 [] 表示允許所有語言。使用者設定優先。
+ExcludedLanguages — 排除的語言，如 ["fr", "it"]。排除列表優先於 Languages。在外掛設定中選擇所有語言可覆蓋這兩個列表。
+ConflictsWith — 衝突外掛的檔名，如 ["typography.js"]。只需一方宣告衝突。若兩者都適用於當前語言，請選擇保留其中一個。編輯器中的手動測試獨立執行。
+HasError(CurrentSub, PreviousSub, NextSub) — 檢查一條字幕。無問題時返回空字串或 false，有問題時返回描述，或返回 true 以使用 Message。引擎會在修正前重新檢查。
+FixError(CurrentSub, PreviousSub, NextSub) — 可選的修正方法。直接修改字幕物件的 Text、Actor、Start 或 Stop。引擎忽略返回值。
+ParamLimit — 規則引數示例。名稱須以 Param 開頭並提供 Value。在規則方法中讀取 this.ParamLimit.Value 以使用使用者設定。
+
+Parameters
+> VSSPlugin 中每個 Param… 欄位定義一個偏好設定引數。例如用 this.ParamLimit.Value 讀取。
+Value — 使用者可修改的預設值。
+Unit — 參數列中的簡短單位標籤，如 ms。引擎不會根據標籤換算數值。
+Description — 說明引數的作用、取值範圍以及零等特殊值的含義。
+
+var VSSPlugin = {
+  Name: "時長檢查",
+  Color: 0x4488FF,
+  Languages: ["pl", "en"],
+  ParamLimit: { Value: 800, Unit: "ms" },
+  HasError: function(s) {
+    return s.DurationMs < this.ParamLimit.Value
+      ? "時長過短" : "";
+  }
+};
+
+CurrentSub
+> 傳給 HasError 或 FixError 的字幕。PreviousSub 和 NextSub 具有相同欄位。不存在的相鄰字幕為 null。
+Actor — 該行的角色。空字串表示未指定角色。修正方法或操作可單獨設定 Actor，無需更改字幕文字。
+Text — 包含標籤和 \r\n 換行符的完整文字。編輯此欄位可保留格式。賦值會替換全部文字。
+StrippedText — 移除 ASS 和 HTML 標籤後的文字，可用於統計可見字元。讀取時即時計算，修改請寫入 Text。
+Start — 字幕出現的時間，單位為毫秒，從媒體起點算起。單獨修改 Start 會改變時長。請檢查與 PreviousSub 的間隔。
+Stop — 字幕消失的時間，單位為毫秒。延長時請檢查 NextSub.Start，並至少留出 VSSCore.MinimumBlank 的間隔。
+DurationMs — 顯示時長，單位為毫秒，等於 Stop − Start。修改 Start 或 Stop 可改變時長。用作除數前請確認其大於零。
+Index — 從 1 開始的字幕編號。向 GetSubAt 傳入 Index − 1，向 DeleteSubtitle 傳入 Index。
+Style — 樣式名稱，如 ASS 中的 Default。可用於篩選字幕。RS 不儲存指令碼對此欄位的修改。
+text — Text 的別名。
+start — Start 的別名。
+stop — Stop 的別名。
+index — 與 Index 相同，從 1 開始的字幕編號。
+
+var first = VSSCore.GetSubAt(0);
+if (first) ScriptLog(first.Index); // 1
+
+VSSCore
+> 訪問字幕、選區、設定和編輯器操作。GetSubAt 從 0 開始，Index 和 DeleteSubtitle 從 1 開始。
+GetSubCount() — 翻譯軌道的字幕總數，包括未選中的行。減 1 即為 GetSubAt 的最大有效索引。
+GetSubAt(i) — 返回索引為 i 的字幕，索引從 0 開始，越界時返回 null。GetSubAt(0) 返回第一條字幕，其 Index 為 1。
+GetFirst() — 返回完整列表的第一條字幕，空列表返回 null。用 GetNext 繼續遍歷。
+GetNext(sub) — 傳入 CurrentSub 等字幕物件。返回下一條字幕，無論是否選中。到達末尾時返回 null。
+GetPrevious(sub) — 傳入字幕物件。返回上一條字幕，首行返回 null。讀取 Stop 前請檢查返回值。
+GetFirstSelected() — 第一條選中的字幕，沒有則為 null。可從這裡開始遍歷不連續的選中行。
+GetNextSelected(sub) — 返回 sub 之後下一條選中的字幕，跳過未選中的行。沒有更多結果時返回 null。
+GetVOCount() — 第一條參考軌道 VO 的字幕數，可能與翻譯軌道不同。
+GetVOAt(i) — 按從 0 開始的索引返回 VO 字幕，越界時返回 null。分段不同時請比較 Start 和 Stop。對 VO 的修改不會儲存。
+DeleteSubtitle(index) — 標記字幕以便在指令碼執行完畢後刪除。傳入從 1 開始的編號，如 CurrentSub.Index。編號有效時返回 true，越界時返回 false。
+GetAudioCursorPosition() — 波形游標位置，單位為毫秒。未設定游標時使用當前播放時間。
+GetTargetLanguage() — 詞典語言程式碼，如 pl_PL 對應 pl。該值反映詞典設定，不表示音訊語言。
+GetTextSelectionStart() — 選區起點的 UTF-16 偏移量，從 0 開始。配合 GetTextSelectionLength 和字串的 slice 方法使用。
+GetTextSelectionLength() — 選區長度，以 UTF-16 程式碼單元計。無選區時返回 0。CRLF 換行佔兩個單元。
+GetPluginParamValue(name, key) — 傳入規則的 Name 和完整引數名，如 ParamLimit。找不到規則或引數時返回 0，注意 0 也可能是有效值。
+MeasureStringWidth(font, size, bold, text) — 文字寬度。RS 使用自己的測量方法，忽略前三個引數。
+RegisterJavascriptAction(id, label, shortcut) — 在 JS 操作中註冊命令。id 必須是具有 onExecute 方法的全域性物件名。label 是顯示名稱，shortcut 是宣告的快捷鍵。
+MinimumBlank — 本條字幕的 Stop 與下一條的 Start 之間的最小間隔，單位為毫秒。延長時不要超過 NextSub.Start − MinimumBlank。
+MinimumDuration — 檢查設定中的最短顯示時長，單位為毫秒。可與 CurrentSub.DurationMs 比較。
+MaximumDuration — 最長顯示時長，單位為毫秒。可用作修正時長的上限。
+CpsTarget — 每秒字元數上限。時長以毫秒計時，將字元數乘以 1000 再除以 DurationMs。
+RsTargetIndex — 舊指令碼的相容索引。RS 當前返回 3。實際目標值請讀取 RsTargetX100。
+RsTargetX100 — 目標閱讀速度乘以 100。RS 20 和 RS 23 分別返回 2000 和 2300。
+IsUnicode — 始終為 true。
+
+var s = VSSCore.GetFirstSelected();
+while (s) {
+  ScriptLog(s.Index + " · " + s.Actor);
+  s = VSSCore.GetNextSelected(s);
+}
+
+SceneChange
+> 場景切換標記和安全區。時間引數使用毫秒。
+Visible — 標記是否在波形上可見。隱藏標記不會刪除切換時間。用 GetCount() 檢視已載入的標記數。
+StartOffset — 切換前的安全間隔，單位為毫秒。若切換時間為 t，保護區域從 t − StartOffset 開始。
+StopOffset — 切換後的安全間隔，單位為毫秒。若切換時間為 t，保護區域到 t + StopOffset 結束。
+FilterOffset — 篩選字幕內部安全區的閾值，單位為毫秒。GetNext 和 GetPrevious 仍會搜尋所有切換時間。
+GetCount() — 已載入的場景切換數。列表為空或尚未分析時返回 0。
+GetAt(i) — 傳入 0 到 GetCount() − 1 的索引。返回切換時間，單位為毫秒。越界時返回 −1。時間 0 有效。
+GetNext(t) — 返回 t 時刻或之後的首次切換時間，單位為毫秒。沒有則返回 −1。要跳過恰好位於 t 的切換，傳入 t + 1。
+GetPrevious(t) — 返回 t 時刻或之前的最後一次切換時間，單位為毫秒。沒有則返回 −1。要排除 t，傳入 t − 1。
+Contains(start, stop) — 若 start 和 stop 之間存在切換則返回 true。時間以毫秒計，包含兩端。僅檢查內部時，將兩端各向內移 1 毫秒。
+
+var s = VSSCore.GetFirst();
+if (s && SceneChange.Contains(s.Start, s.Stop)) {
+  ScriptLog(SceneChange.GetNext(s.Start));
+}
+
+VSSRS
+> VisualSubSync RS 擴充套件，可訪問 VO#2、說話人、媒體後設資料及幀與時間的轉換功能。
+Version — RS API 版本，當前為 1。為相容舊版宿主，讀取前請檢查 typeof VSSRS !== "undefined"。
+ActiveIndex — 當前行的索引，從 0 開始。呼叫 VSSCore.GetSubAt(VSSRS.ActiveIndex)，檢查返回值後再讀取欄位。
+SelectedIndices — 供 VSSCore.GetSubAt 使用的索引陣列，索引從 0 開始。修改陣列不會改變編輯器中的選區。
+Selection — 波形選區，以毫秒錶示為 [start, end]，未選擇時為 null。選中的字幕行請讀取 SelectedIndices。
+EditLocked — 布林值，表示當前模式是否鎖定編輯。在操作中準備修改前請先檢查此值。
+SubtitleFormat — 不帶點的字幕格式副檔名，如 ass 或 srt。可用於處理特定格式的標籤。
+SupportsActors — 編輯器是否支援 Actor。對於 SRT，RS 也返回 true，角色分配儲存在 VSSPRJ 專案中。
+Speakers — 說話人分段。Start 和 Stop 以毫秒計，Id 標識聲音，Name 是指定的姓名或空字串。一條字幕可與多個分段重疊。
+GetVO2Count() — 第二條參考軌道 VO#2 的字幕數，空軌道返回 0。第一條軌道請用 VSSCore.GetVOCount()。
+GetVO2At(i) — 按從 0 開始的索引返回 VO#2 字幕，越界時返回 null。與譯文比較前請檢查 Start 和 Stop。對 VO#2 的修改不會儲存。
+FrameToMs(frame) — 將從 0 開始的幀編號轉換為最接近的毫秒數。在 25 fps 下，第 3 號幀對應 120 毫秒。幀率未知時返回 null。
+MsToFrame(ms) — 將毫秒數轉換為最近的幀編號。首幀編號為 0。幀率未知時返回 null。
+Video — 影片和音訊流的後設資料。使用尺寸前請檢查 HasVideo，計算幀時間前請檢查 Fps。
+
+var frame = VSSRS.MsToFrame(120);
+if (frame !== null) ScriptLog(frame);
+
+VSSRS.Video
+> 影片和音訊流的後設資料。計算幀時間前請檢查 Fps。
+HasVideo — 媒體是否包含影片。僅含音訊的檔案也可使用 AudioTracks。
+Width — 寬度，單位為畫素。
+Height — 高度，單位為畫素。
+Fps — 每秒幀數，浮點數或 null。精確分數請讀取 FpsRatio。
+FpsRatio — [分子, 分母]，如 [24000, 1001]。幀率未知時為 null。使用此值可避免將幀率舍入為 23.976。
+Codec — 影片編解碼器。
+DurationMs — 媒體總時長，單位為毫秒。單條字幕的顯示時長請讀取 CurrentSub.DurationMs。
+AspectRatio — 影片寬高比。
+TenBit — 影片是否為 10 位。
+AudioTracks — 音軌陣列。Label 為顯示名稱，Codec 為編解碼器名稱，Channels 為聲道數，Center 表示是否有中置聲道。
+AudioTrack — 選中的音軌編號，從 1 開始。讀取 AudioTracks[AudioTrack - 1] 並檢查該項是否存在。
+Channels — 選中音軌的聲道數，未知時為 null。請另行檢查對應 AudioTracks 項的 Center 欄位。
+
+var v = VSSRS.Video;
+var audio = v.AudioTracks[v.AudioTrack - 1];
+if (audio) ScriptLog(audio.Label);
+
+Global
+> 無需物件字首即可呼叫的函式。
+ScriptLog(message) — 在測試日誌中追加一條記錄。引數會轉換為文字。傳入 JSON.stringify(object) 可檢視欄位。日誌最多保留 200 條記錄。
+LoadScript(path) — 每次執行只載入一次內建庫。可用庫有 common.js、tools.js、itasa.js 和 difflib.js。支援 common/common.js 等路徑。未知名稱會引發錯誤。
+
+var s = VSSCore.GetFirstSelected();
+if (s) ScriptLog(s.Actor + " · " + s.Text);
+
+Actions
+> 按名稱註冊全域性物件。操作由使用者主動觸發。
+onExecute() — 選中該操作時執行的程式碼。
+
+var LogActor = {
+  onExecute: function() {
+    var s = VSSCore.GetFirstSelected();
+    if (s) ScriptLog(s.Actor);
+  }
+};
+VSSCore.RegisterJavascriptAction("LogActor", "角色", "");

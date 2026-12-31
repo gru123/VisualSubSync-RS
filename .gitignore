@@ -1,0 +1,6 @@
+/target/
+*.vss-*.peak
+*.vss-*.scenes
+
+__pycache__/
+*.speakers
