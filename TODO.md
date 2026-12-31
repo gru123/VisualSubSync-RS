@@ -1,5 +1,7 @@
 # VisualSubSync RS — Development checklist
 
+- ✅ Inventory root Cargo licenses for six targets and package the jsdifflib notice.
+- [ ] Resolve the distribution issues in docs/license-audit.md before the first binary release.
 - ✅ Generate Windows ARM64 QuickJS bindings with libclang and allow individual package checks.
 - ✅ Release workflow with eight packages, including the x64 Inno Setup installer, Flatpak and SHA-256 checksums.
 - [ ] Verify installation and playback on all release architectures.
