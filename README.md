@@ -36,7 +36,7 @@ See the [development checklist](TODO.md) for completed work and pending platform
 
 ## Releases
 
-**Actions → Release packages** builds six native binaries and eight distribution packages. Leave the tag empty for an artifact-only check. Enter a fresh tag such as `v0.1.0-beta.1` to publish the selected revision, or push a version tag such as `v0.1.0`. A hyphenated tag marks a prerelease. The workflow checks all eight files, generates `SHA256SUMS`, uploads to a draft and publishes only after all uploads succeed. Existing releases are never overwritten. Review redistribution rights for the application, linked dependencies and bundled tools before tagging.
+**Actions → Release packages** builds six native binaries and eight distribution packages. Leave the tag empty to check one platform or all platforms without publishing. Windows ARM64 uses LLVM libclang to generate QuickJS bindings. Enter a fresh tag such as `v0.1.0-beta.1` to publish the selected revision, or push a version tag such as `v0.1.0`. A hyphenated tag marks a prerelease. The workflow checks all eight files, generates `SHA256SUMS`, uploads to a draft and publishes only after all uploads succeed. Existing releases are never overwritten. Review redistribution rights for the application, linked dependencies and bundled tools before tagging.
 
 | System | Downloads | Runtime requirements |
 |---|---|---|

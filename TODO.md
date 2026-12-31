@@ -1,5 +1,6 @@
 # VisualSubSync RS — Development checklist
 
+- ✅ Generate Windows ARM64 QuickJS bindings with libclang and allow individual package checks.
 - ✅ Release workflow with eight packages, including the x64 Inno Setup installer, Flatpak and SHA-256 checksums.
 - [ ] Verify installation and playback on all release architectures.
 - ✅ Corrected the macOS ARM64 package check and added a Mac-only build option.
