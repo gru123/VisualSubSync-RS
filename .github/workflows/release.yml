@@ -9,6 +9,10 @@ on:
         type: choice
         default: all
         options: [all, windows-x64, windows-arm64, macos-arm64, macos-x64, linux-x64, linux-arm64]
+      intel_host:
+        description: Cross-compile Apple Silicon on Mac Intel if ARM runners are unavailable
+        type: boolean
+        default: false
       tag:
         description: New release tag for this revision (leave empty for a build check)
         required: false
@@ -52,7 +56,7 @@ jobs:
       fail-fast: false
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.targets) }}
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ inputs.intel_host && matrix.platform == 'macos-arm64' && 'macos-15-intel' || matrix.os }}
     timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
@@ -73,6 +77,14 @@ jobs:
       - name: Build native editor
         shell: bash
         run: |
+          if [[ "${{ matrix.platform }}" == macos-arm64 && "$(uname -m)" == x86_64 ]]; then
+            rustup toolchain install stable --profile minimal --target aarch64-apple-darwin
+            export SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
+            cargo +stable build --target aarch64-apple-darwin --release --locked --bin vss-dark
+            mkdir -p target/release
+            cp target/aarch64-apple-darwin/release/vss-dark target/release/
+            exit 0
+          fi
           rustup toolchain install stable-${{ matrix.host }} --profile minimal
           cargo +stable-${{ matrix.host }} build --release --locked --bin vss-dark
       - name: Windows media dependencies

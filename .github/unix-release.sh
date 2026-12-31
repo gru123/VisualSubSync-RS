@@ -29,7 +29,9 @@ if [[ $platform == linux-* ]]; then
   ldd package/bin/vss-dark | tee package/libraries.txt
   if grep -q 'not found' package/libraries.txt; then exit 1; fi
 else
-  lipo package/bin/vss-dark -verify_arch "$(uname -m)"
+  arch=x86_64
+  if [[ $platform == macos-arm64 ]]; then arch=arm64; fi
+  lipo package/bin/vss-dark -verify_arch "$arch"
   otool -L package/bin/vss-dark > package/libraries.txt
   codesign --force --sign - package/bin/vss-dark
   codesign --verify package/bin/vss-dark

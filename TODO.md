@@ -1,5 +1,7 @@
 # VisualSubSync RS — Development checklist
 
+- ✅ Support Apple Silicon cross-compilation on Intel Macs during ARM runner shortages.
+
 - ✅ Publish eight application packages with checksums in the notes and only GitHub-generated RS source archives.
 
 - ✅ Use a PNG launcher icon for Flatpak export without an SVG loader.
