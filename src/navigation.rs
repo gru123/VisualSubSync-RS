@@ -633,7 +633,7 @@ impl Editor {
                         .child(build)
                         .child(link(
                             "rs-license",
-                            tr("gnu_gpl_v2_only"),
+                            tr("rs_code_license"),
                             "https://github.com/gru123/VisualSubSync-RS/blob/main/LICENSE",
                         ));
                     let original = row("VisualSubSync", "Christophe Paris (ToffParis)")

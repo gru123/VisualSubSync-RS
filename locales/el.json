@@ -113,7 +113,7 @@
   "copy_commit_id": "Αντιγραφή ID του commit",
   "homepage": "Αρχική σελίδα",
   "greek_edition": "Ελληνική έκδοση",
-  "gnu_gpl_v2_only": "Μόνο GNU GPL v2",
+  "rs_code_license": "MIT · VisualSubSync RS + άδειες τρίτων",
   "requires_audio_and_subtitles": "Απαιτούνται ήχος και υπότιτλοι",
   "voice_classification_test": "Δοκιμή ταξινόμησης φωνών…",
   "services": "Υπηρεσίες",

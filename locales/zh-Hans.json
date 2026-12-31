@@ -113,7 +113,7 @@
   "copy_commit_id": "复制提交 ID",
   "homepage": "主页",
   "greek_edition": "希腊语版",
-  "gnu_gpl_v2_only": "仅限 GNU GPL 第 2 版",
+  "rs_code_license": "MIT · VisualSubSync RS + 第三方许可",
   "requires_audio_and_subtitles": "需要音频和字幕",
   "voice_classification_test": "语音分类测试…",
   "services": "服务",

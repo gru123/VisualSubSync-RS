@@ -120,7 +120,7 @@
   "copy_commit_id": "Копіювати ID коміту",
   "homepage": "Домашня сторінка",
   "greek_edition": "Грецька версія",
-  "gnu_gpl_v2_only": "Лише GNU GPL v2",
+  "rs_code_license": "MIT · VisualSubSync RS + ліцензії третіх сторін",
   "requires_audio_and_subtitles": "Потрібні аудіо й субтитри",
   "voice_classification_test": "Тест класифікації голосів…",
   "services": "Служби",

@@ -297,7 +297,7 @@ Testy MKV, MP4 i izolacji kanału 5.1 wymagają FFmpeg i ffprobe. Uruchom je prz
 
 Opcjonalny test interfejsu używa okna testowego GPUI Kit. Wersja produkcyjna korzysta z domyślnych zasobów Kit, ciemnego motywu oraz komponentów Button, Input i Textarea. Plik Cargo.lock przypina wersje zależności. Po aktualizacji ze starszej wersji katalog compat nie jest już używany.
 
-Licencja GPL-2.0-only. Tekst licencji znajduje się w LICENSE.
+Autorski kod RS należący do gru123 jest dostępny na [licencji MIT](LICENSE). Wtyczki i inne składniki zewnętrzne zachowują własne licencje.
 
 ### Filtr przebiegu falowego
 

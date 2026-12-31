@@ -23,6 +23,8 @@ rows = [["crate", "version", "license", *targets]]
 for package in tomllib.loads(Path("Cargo.lock").read_text(encoding="utf-8"))["package"]:
     name, version = package["name"], package["version"]
     license_id = licenses.get((name, version))
+    if name == "vss-dark" and "source" not in package:
+        license_id = "See LICENSE (MIT for original code)"
     if not license_id:
         raise ValueError(f"Check license manually for {name} {version}")
     rows.append([name, version, license_id, *[

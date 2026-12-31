@@ -1,5 +1,6 @@
 # VisualSubSync RS — Development checklist
 
+- ✅ License original gru123 code under MIT and preserve the GPLv2 text for plugins in packages.
 - ✅ Inventory root Cargo licenses for six targets and package the jsdifflib notice.
 - [ ] Resolve the distribution issues in docs/license-audit.md before the first binary release.
 - ✅ Generate Windows ARM64 QuickJS bindings with libclang and allow individual package checks.

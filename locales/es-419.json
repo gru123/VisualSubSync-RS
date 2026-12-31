@@ -113,7 +113,7 @@
   "copy_commit_id": "Copiar el identificador del commit",
   "homepage": "Sitio web",
   "greek_edition": "Edición griega",
-  "gnu_gpl_v2_only": "Solo GNU GPL versión 2",
+  "rs_code_license": "MIT · VisualSubSync RS + licencias de terceros",
   "requires_audio_and_subtitles": "Requiere audio y subtítulos",
   "voice_classification_test": "Prueba de clasificación de voces…",
   "services": "Servicios",

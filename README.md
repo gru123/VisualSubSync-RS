@@ -4,6 +4,8 @@ A Rust port of [VisualSubSync](https://www.visualsubsync.org/) for editing and t
 
 [Polish documentation](README.pl.md) · [Timing and quality control](docs/timing.md) · [Forced narratives](docs/forced-narratives.md) · [JS plugins](jsplugin/README.md) · [Releases](#releases) · [Tester builds](#tester-builds)
 
+Original RS code owned by gru123 is available under the [MIT License](LICENSE) for commercial and noncommercial use. Retain the copyright and permission notice. [Plugins](jsplugin/README.md) and other third-party materials retain their own terms.
+
 See the [development checklist](TODO.md) for completed work and pending platform tests.
 
 ## Getting started

@@ -111,6 +111,6 @@ Times use milliseconds. VSSRS indices start at zero except for audio track numbe
 
 ## Credits
 
-[VisualSubSync Baguette, b05cd33](https://github.com/ChippedW/VisualSubSync_Baguette/tree/b05cd33afeec8bc89d41ad3d02c615c70665ef0b/jsplugin), GPL v2. See [LICENSE](../LICENSE) and individual file headers. Thanks to the VSS authors, Spirit, Nathbot, ChippedW and all script contributors.
+[VisualSubSync Baguette, b05cd33](https://github.com/ChippedW/VisualSubSync_Baguette/tree/b05cd33afeec8bc89d41ad3d02c615c70665ef0b/jsplugin), GPL v2. See [LICENSE](LICENSE) and individual file headers. Thanks to the VSS authors, Spirit, Nathbot, ChippedW and all script contributors.
 
 RS changes include UTF-8 conversion of itasa.js, explicit dependencies for ITASA and Quick stats actions, optional Resync globals and use of known video FPS in common.js.

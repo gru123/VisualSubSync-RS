@@ -113,7 +113,7 @@
   "copy_commit_id": "Copy commit ID",
   "homepage": "Homepage",
   "greek_edition": "Greek edition",
-  "gnu_gpl_v2_only": "GNU GPL v2 only",
+  "rs_code_license": "MIT · VisualSubSync RS + third-party licenses",
   "requires_audio_and_subtitles": "Requires audio and subtitles",
   "voice_classification_test": "Voice classification test…",
   "services": "Services",

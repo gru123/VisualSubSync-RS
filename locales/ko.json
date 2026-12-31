@@ -113,7 +113,7 @@
   "copy_commit_id": "커밋 ID 복사",
   "homepage": "홈페이지",
   "greek_edition": "그리스어판",
-  "gnu_gpl_v2_only": "GNU GPL 버전 2 전용",
+  "rs_code_license": "MIT · VisualSubSync RS + 타사 라이선스",
   "requires_audio_and_subtitles": "오디오와 자막이 필요합니다",
   "voice_classification_test": "음성 분류 테스트…",
   "services": "서비스",

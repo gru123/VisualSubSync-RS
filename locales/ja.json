@@ -113,7 +113,7 @@
   "copy_commit_id": "コミット ID をコピー",
   "homepage": "ホームページ",
   "greek_edition": "ギリシャ語版",
-  "gnu_gpl_v2_only": "GNU GPL バージョン 2 のみ",
+  "rs_code_license": "MIT · VisualSubSync RS + サードパーティライセンス",
   "requires_audio_and_subtitles": "音声と字幕が必要です",
   "voice_classification_test": "音声分類テスト…",
   "services": "サービス",
