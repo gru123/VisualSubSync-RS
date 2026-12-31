@@ -1,5 +1,6 @@
 # VisualSubSync RS — Development checklist
 
+- ✅ Use a PNG launcher icon for Flatpak export without an SVG loader.
 - ✅ Load stock VSS scripts from files with local overrides and collect five pinned media source snapshots for release checks.
 - ✅ Include plugin source copies, component licenses and Windows mpv notices. Open the license folder from About.
 - [ ] Verify and supply corresponding source for the exact FFmpeg and Windows libmpv builds, including dependencies and build scripts.
