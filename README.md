@@ -39,7 +39,7 @@ See the [development checklist](TODO.md) for completed work and pending platform
 - Inspect scripts and language restrictions in **Preferences → JS plugins**. Saved plugin choices survive switching the Netflix profile off and on. The editor loads external defaults from `jsplugin/params.json` at startup. Restart after editing that file. Preferences take priority.
 
 ## Releases
-See the [distribution review](docs/license-audit.md) before publishing binaries.
+Open **Help → About** and click the MIT link for [component licenses](docs/licenses.md). See the [distribution review](docs/license-audit.md) before publishing binaries.
 
 **Actions → Release packages** builds six native binaries and eight distribution packages. Leave the tag empty to check one platform or all platforms without publishing. Windows ARM64 uses LLVM libclang to generate QuickJS bindings. Enter a fresh tag such as `v0.1.0-beta.1` to publish the selected revision, or push a version tag such as `v0.1.0`. A hyphenated tag marks a prerelease. The workflow checks all eight files, generates `SHA256SUMS`, uploads to a draft and publishes only after all uploads succeed. Existing releases are never overwritten. Review redistribution rights for the application, linked dependencies and bundled tools before tagging.
 

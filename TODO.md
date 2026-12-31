@@ -1,5 +1,7 @@
 # VisualSubSync RS — Development checklist
 
+- ✅ Include plugin source copies, component licenses and Windows mpv notices. Open the license folder from About.
+- [ ] Verify and supply corresponding source for the exact FFmpeg and Windows libmpv builds, including dependencies and build scripts.
 - ✅ Replace the legacy VisualSubSync artwork with an original RS icon for the editor, Windows installer and Flatpak.
 - ✅ License original gru123 code under MIT and preserve the GPLv2 text for plugins in packages.
 - ✅ Inventory root Cargo licenses for six targets and package the jsdifflib notice.

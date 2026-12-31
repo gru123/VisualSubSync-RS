@@ -631,11 +631,34 @@ impl Editor {
                                 .child("VisualSubSync RS"),
                         )
                         .child(build)
-                        .child(link(
-                            "rs-license",
-                            tr("rs_code_license"),
-                            "https://github.com/gru123/VisualSubSync-RS/blob/main/LICENSE",
-                        ));
+                        .child(
+                            action("rs-license", format!("{} ↗", tr("rs_code_license")), 13.)
+                                .on_click(|_, _, cx| {
+                                    let lookup = cx.background_executor().spawn(async {
+                                        let exe = std::env::current_exe().ok()?;
+                                        let dir = exe.parent()?;
+                                        let root = if dir.ends_with("bin") {
+                                            dir.parent()?
+                                        } else {
+                                            dir
+                                        };
+                                        [
+                                            dir.join("licenses"),
+                                            root.join("licenses"),
+                                            root.join("share/doc/io.github.gru123.VisualSubSyncRS/licenses"),
+                                        ]
+                                        .into_iter()
+                                        .find(|path| path.join("VisualSubSync-RS.txt").is_file())
+                                    });
+                                    cx.spawn(async move |cx| {
+                                        let folder = lookup.await;
+                                        cx.update(|cx| match folder {
+                                            Some(path) => cx.open_with_system(&path),
+                                            None => cx.open_url("https://github.com/gru123/VisualSubSync-RS/blob/main/docs/licenses.md"),
+                                        });
+                                    }).detach();
+                                }),
+                        );
                     let original = row("VisualSubSync", "Christophe Paris (ToffParis)")
                         .child(link(
                             "vss-home",

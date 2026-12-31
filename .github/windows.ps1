@@ -9,6 +9,7 @@ if ($Arch -eq 'arm64') {
 Invoke-WebRequest $url -OutFile libmpv.7z -MaximumRetryCount 3
 if ((Get-FileHash libmpv.7z -Algorithm SHA256).Hash -ne $mpvHash) { throw 'libmpv SHA-256 mismatch' }
 New-Item -ItemType Directory -Path package
+$url, $mpvHash | Set-Content package/mpv-distribution.txt
 if (Get-Command 7z -ErrorAction SilentlyContinue) {
     7z e libmpv.7z libmpv-2.dll -opackage -y
 } else {

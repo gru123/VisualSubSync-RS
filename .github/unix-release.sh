@@ -23,6 +23,7 @@ if [[ $platform == linux-* ]]; then
   cp media/bin/{ffmpeg,ffprobe,ffplay} package/bin/
   cp media/LICENSE.txt package/FFmpeg-LICENSE.txt
   echo "$url" > package/FFmpeg-distribution.txt
+  cp package/FFmpeg-{LICENSE,distribution}.txt package/licenses/
   for tool in ffmpeg ffprobe ffplay; do "package/bin/$tool" -version; done
   ldd package/bin/vss-dark | tee package/libraries.txt
   if grep -q 'not found' package/libraries.txt; then exit 1; fi
