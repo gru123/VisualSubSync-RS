@@ -378,7 +378,7 @@ Moduł wykorzystuje pyannote.audio 4.0.3 i adaptację akceleratora DirectML z AS
 
 Pliki `.speakers` obok filmu zawierają czasy mowy i wektory głosowe. **Profile → Otwórz próbę** lub **Profile → Otwórz wynik** odczytuje je bez uruchamiania modelu przy tym samym wyborze ścieżki, kanałów i liczby mówców. Profile zapisane przez użytkownika pozostają osobno w `%LOCALAPPDATA%\VisualSubSync-RS\profiles.json`. To lokalne dane wrażliwe, przechowywane bez szyfrowania. Nie publikuj ich razem z filmem ani w repozytorium.
 
-Ikona Windows pochodzi z [VisualSubSync Enhanced, Resources/VSS.ico](https://github.com/Red5goahead/VisualSubSync-Enhanced/blob/HEAD/Resources/VSS.ico).
+VisualSubSync RS ma [własną ikonę](resources/vss.svg). Poprzednia ikona pochodziła z VisualSubSync i była też używana w VisualSubSync Enhanced.
 
 ### Czcionki i sprawdzanie pisowni
 

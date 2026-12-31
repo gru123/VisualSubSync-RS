@@ -4,7 +4,7 @@ use gpui_kit::component::menu::{DropdownMenu, PopupMenuItem};
 use std::sync::Arc;
 
 pub fn logo() -> Arc<RenderImage> {
-    // The 16px frame has different artwork. The ICO decoder picks the largest frame.
+    // Use a single frame here because the ICO decoder picks the largest frame.
     decode_icon(include_bytes!("../resources/title-16.ico"))
 }
 

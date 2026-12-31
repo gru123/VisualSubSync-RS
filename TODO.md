@@ -1,5 +1,6 @@
 # VisualSubSync RS — Development checklist
 
+- ✅ Replace the legacy VisualSubSync artwork with an original RS icon for the editor, Windows installer and Flatpak.
 - ✅ License original gru123 code under MIT and preserve the GPLv2 text for plugins in packages.
 - ✅ Inventory root Cargo licenses for six targets and package the jsdifflib notice.
 - [ ] Resolve the distribution issues in docs/license-audit.md before the first binary release.

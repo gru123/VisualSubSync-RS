@@ -6,14 +6,16 @@ flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flath
 flatpak install --user -y --noninteractive flathub "org.freedesktop.Platform//$runtime" "org.freedesktop.Sdk//$runtime"
 flatpak build-init flatpak-app "$id" org.freedesktop.Sdk org.freedesktop.Platform "$runtime"
 base=flatpak-app/files
+install -Dm644 resources/vss.svg "$base/share/icons/hicolor/scalable/apps/$id.svg"
 mkdir -p "$base/bin" "$base/share/applications" "$base/share/doc/$id"
 cp package/bin/* "$base/bin/"
-cp -R package/{LICENSE,*.md,*.txt,docs,jsplugin,locales,licenses} "$base/share/doc/$id/"
+cp -R package/{LICENSE,*.md,*.txt,docs,jsplugin,locales,licenses,resources} "$base/share/doc/$id/"
 cat > "$base/share/applications/$id.desktop" <<DESKTOP
 [Desktop Entry]
 Name=VisualSubSync RS
 Exec=vss-dark
 Type=Application
+Icon=$id
 Categories=AudioVideo;Video;
 Terminal=false
 DESKTOP

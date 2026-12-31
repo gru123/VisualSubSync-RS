@@ -1,3 +1,5 @@
+<img src="resources/vss.svg" width="72" alt="VisualSubSync RS icon">
+
 # VisualSubSync RS
 
 A Rust port of [VisualSubSync](https://www.visualsubsync.org/) for editing and timing subtitles against audio and video. Built with GPUI Kit. Rust port by **gru123**, with contributions from OpenAI Codex.

@@ -15,6 +15,6 @@ Check any translated upstream source and outside contributions file by file. Col
 ## Embedded and packaged material
 
 - Review [Baguette provenance](../jsplugin/README.md). The editor embeds scripts through src/plugins.rs. Five headers explicitly mention GPL v2 (filter_inside, safe_merge, style_french, tu_vous_french and vo_timing). Unlike common_errors.js, those headers do not expressly allow later versions. Obtain clarification or replace affected code if the grants do not permit the proposed distribution. Check scripts without individual grants too.
-- Verify the [Windows icon](https://github.com/Red5goahead/VisualSubSync-Enhanced/blob/HEAD/Resources/VSS.ico), toolbar SVGs and individual theme grants. Keep the jsdifflib BSD notice in binary packages.
+- RS uses its own MIT-licensed icon (resources/vss.svg). Verify the toolbar SVGs and individual theme grants. Keep the jsdifflib BSD notice in binary packages.
 - Check the exact Windows libmpv builds, Vulkan loader and FFmpeg distributions on Windows and Linux including Flatpak. Retain required notices and arrange access to corresponding source and build scripts for covered binaries. A download URL for a binary alone is insufficient. Check macOS package contents separately.
 - After clearance, build all eight packages from one revision, inspect their notices and sources, verify checksums and publish the prerelease.
