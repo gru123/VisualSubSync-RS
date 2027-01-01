@@ -24,6 +24,7 @@ pub struct Options {
 type Shared<T> = Rc<RefCell<T>>;
 #[derive(Clone, Default)]
 pub struct Draft {
+    scanning: Rc<Cell<bool>>,
     names: Shared<Vec<(String, String)>>,
     local_files: Shared<BTreeSet<String>>,
     pub active: Shared<BTreeSet<String>>,
@@ -113,6 +114,7 @@ impl Draft {
     pub fn new(editor: &Editor, w: &mut Window, cx: &mut Context<Editor>) -> Self {
         let data = editor.raw_plugin_input(&[], cx);
         let draft = Self {
+            scanning: Rc::new(Cell::new(true)),
             active: Rc::new(RefCell::new(editor.prefs.plugins.clone())),
             lang: plugin_rules::language(editor.prefs.dictionary.code),
             base_params: Rc::new(data["params"].clone()),
@@ -126,23 +128,28 @@ impl Draft {
         let active = editor.prefs.plugins.clone();
         let names = draft.names.clone();
         let local_files = draft.local_files.clone();
-        let task = cx.background_executor().spawn(async move {
+        let scanning = draft.scanning.clone();
+        let scan = cx.background_executor().spawn(async move {
             let (mut sources, local) = plugins::scripts();
             let labels = plugins::labels(&sources);
             sources.retain(|file, _| !file.starts_with("user/") || active.contains(file));
-            let metadata = sources
-                .into_iter()
-                .map(|(key, src)| {
-                    let info = plugin_rules::metadata(&input, &src, plugins::measure);
-                    (key, info)
-                })
-                .collect::<BTreeMap<_, _>>();
-            (labels, local, metadata)
+            (labels, local, sources)
         });
         cx.spawn_in(w, async move |_, cx| {
-            let (labels, local, result) = task.await;
+            let (labels, local, sources) = scan.await;
             names.replace(labels);
             local_files.replace(local);
+            scanning.set(false);
+            let Ok(task) = cx.update(|w, cx| {
+                w.refresh();
+                cx.background_executor().spawn(async move {
+                    sources.into_iter().map(|(key, src)| {
+                        let info = plugin_rules::metadata(&input, &src, plugins::measure);
+                        (key, info)
+                    }).collect::<BTreeMap<_, _>>()
+                })
+            }) else { return };
+            let result = task.await;
             let _ = cx.update(|w, _| {
                 for (key, value) in result {
                     meta.borrow_mut().entry(key).or_insert(value);
@@ -306,8 +313,17 @@ impl Draft {
     ) -> Div {
         let catalog = self.names.borrow();
         let names = catalog.as_slice();
-        if names.is_empty() {
+        if self.scanning.get() {
             return div().child(tr("loading_plugins"));
+        }
+        if names.is_empty() {
+            let settings = self.clone();
+            let path = std::env::current_exe().map(|p| p.with_file_name("jsplugin")).unwrap_or_else(|_| "jsplugin".into());
+            return div().flex().flex_col().gap_3()
+                .child(format!("{} • {}", tr("not_found"), path.display()))
+                .child(ui_button("new-js", cx).label(tr("js.new")).on_click(move |_,w,cx| {
+                    js_editor::new_script(owner.clone(), settings.clone(), w, cx)
+                }));
         }
         let scroll = |body: AnyElement, i: usize| {
             controls::scroll_column(body, &self.scroll[i])

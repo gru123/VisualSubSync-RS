@@ -82,21 +82,38 @@ fn cargo_profile(out: &Path) -> Option<&Path> {
         .parent()
 }
 
-fn location(exe: &Path) -> Option<PathBuf> {
-    let dir = exe.parent()?;
-    let adjacent = dir.join("jsplugin");
-    if adjacent.is_dir() {
-        return Some(adjacent);
-    }
-    // Cargo layouts vary below <profile>/build. Only use
-    // checkout files when running directly from that build directory.
-    if let Some(out) = option_env!("OUT_DIR")
-        && let Some(profile) = cargo_profile(Path::new(out))
-        && profile.canonicalize().is_ok_and(|p| p == dir)
+fn roots(exe: &Path, out: Option<&Path>, checkout: &Path) -> Vec<PathBuf> {
+    let Some(dir) = exe.parent() else {
+        return Vec::new();
+    };
+    let mut paths = vec![dir.join("jsplugin")];
+    // On Windows canonicalize may add the verbatim path prefix. Normalize both sides.
+    if let Some(profile) = out.and_then(cargo_profile)
+        && let (Ok(profile), Ok(actual)) = (profile.canonicalize(), dir.canonicalize())
+        && profile == actual
     {
-        return Some(Path::new(env!("CARGO_MANIFEST_DIR")).join("jsplugin"));
+        paths.push(checkout.join("jsplugin"));
     }
-    None
+    // Release packages also ship the original sources with their notices.
+    paths.push(dir.join("licenses/jsplugin"));
+    paths
+}
+
+fn load_from(paths: Vec<PathBuf>) -> Bundle {
+    let mut result = Bundle::default();
+    for root in paths.into_iter().filter(|p| p.is_dir()) {
+        let bundle = load(&root);
+        for (name, script) in bundle.checks {
+            result.checks.entry(name).or_insert(script);
+        }
+        for (name, script) in bundle.libraries {
+            result.libraries.entry(name).or_insert(script);
+        }
+        if result.checks.len() == CHECKS.len() && result.libraries.len() == LIBRARIES.len() {
+            break;
+        }
+    }
+    result
 }
 
 pub fn bundle() -> &'static Bundle {
@@ -104,8 +121,13 @@ pub fn bundle() -> &'static Bundle {
     DATA.get_or_init(|| {
         std::env::current_exe()
             .ok()
-            .and_then(|exe| location(&exe))
-            .map(|root| load(&root))
+            .map(|exe| {
+                load_from(roots(
+                    &exe,
+                    option_env!("OUT_DIR").map(Path::new),
+                    Path::new(env!("CARGO_MANIFEST_DIR")),
+                ))
+            })
             .unwrap_or_default()
     })
 }
@@ -131,14 +153,25 @@ mod tests {
         assert!(data.checks.contains_key("general/action_extend.js"));
     }
     #[test]
-    fn standalone_does_not_search_working_directory() {
-        let dir = std::env::temp_dir().join(format!("vss-js-{}", std::process::id()));
-        std::fs::create_dir(&dir).unwrap();
-        let exe = dir.join("vss-dark");
-        assert_eq!(location(&exe), None);
-        std::fs::create_dir(dir.join("jsplugin")).unwrap();
-        assert_eq!(location(&exe), Some(dir.join("jsplugin")));
-        std::fs::remove_dir(dir.join("jsplugin")).unwrap();
-        std::fs::remove_dir(dir).unwrap();
+    fn cargo_and_packaged_fallbacks() {
+        let tmp = tempfile::tempdir().unwrap();
+        let profile = tmp.path().join("debug");
+        let out = profile.join("build/vss/hash/out");
+        let local = profile.join("jsplugin");
+        std::fs::create_dir_all(&local).unwrap();
+        std::fs::write(local.join("case.js"), "custom").unwrap();
+        let checkout = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let exe = profile.join("vss-dark");
+        let data = load_from(roots(&exe, Some(&out), checkout));
+        assert_eq!(data.checks.len(), CHECKS.len());
+        assert_eq!(data.libraries.len(), LIBRARIES.len());
+        assert_eq!(data.checks["case.js"], "custom");
+        let standalone = tmp.path().join("vss-dark");
+        let paths = roots(&standalone, Some(&out), checkout);
+        assert!(load_from(paths.clone()).checks.is_empty());
+        let backup = tmp.path().join("licenses/jsplugin");
+        std::fs::create_dir_all(&backup).unwrap();
+        std::fs::write(backup.join("case.js"), "backup").unwrap();
+        assert_eq!(load_from(paths).checks["case.js"], "backup");
     }
 }

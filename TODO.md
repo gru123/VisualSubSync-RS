@@ -1,5 +1,6 @@
 # VisualSubSync RS — Development checklist
 
+- ✅ Show JS plugin names before metadata loads, recover missing stock scripts and report an empty catalog.
 - ✅ Search, filter and replace in Text or Actor, respecting the current FN view.
 - ✅ Add optional background release checks, verified downloads and Windows x64 Inno updates on exit.
 - [ ] Verify installed Windows x64 upgrades on a real machine, including the executable-only path and full installer fallback.
