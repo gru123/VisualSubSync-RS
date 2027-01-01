@@ -17,6 +17,12 @@ See the [development checklist](TODO.md) for completed work and pending platform
 3. Open **Error report** to inspect issues. Select a result to navigate to its cue. Right-click for available fixes.
 4. Save the subtitles and the project. Keep the original media and reference files accessible.
 
+In **Find**, select **Text** or **Actor** at the bottom. Find next, filtering and replacement use that column. Actor is unavailable when the current view has no actor names.
+
+**Help → Check for updates** checks GitHub Releases. Notifications and automatic downloads are separate and off by default. When either is enabled, startup checks run in the background at most once per 24 hours, including failed attempts. Manual checks bypass the cooldown. Checks require curl and HTTPS access to GitHub.
+
+On Windows x64, installations made with the new Inno Setup installer can **Update automatically on exit**. After a successful download, Windows PowerShell verifies the SHA-256 hash again and applies the update after the editor exits. When runtime dependencies match, only the compressed executable is fetched from the release ZIP. This leaves local documentation and installer metadata unchanged. Otherwise the full installer is used. Disable automatic updates before quitting to cancel installation. On portable builds and other platforms, use **Help → Open updates folder** and install the downloaded package manually.
+
 Projects open even when linked files are missing. Check the status bar for skipped paths. If the translation is missing, the editor opens blank without a save target. Reattach missing tracks before saving the project if you want to keep those links. Missing waveform caches are rebuilt from available audio.
 
 New subtitles start blank. Set a custom starting text in **Preferences → Subtitle**. The **Dialogue list (DOCX)** form uses the interface language for its document text, title card names and highlight markers. Custom entries persist across language changes.

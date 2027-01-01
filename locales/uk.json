@@ -1,4 +1,13 @@
 {
+  "updates.error": "Не вдалося оновити. Спробуйте пізніше.",
+  "updates.check": "Перевірити оновлення",
+  "updates.notify": "Сповіщати про нові версії",
+  "updates.download": "Автоматично завантажувати оновлення",
+  "updates.auto": "Автоматично оновлювати при виході",
+  "updates.folder": "Відкрити папку оновлень",
+  "updates.current": "Ви маєте найновішу версію",
+  "updates.available": "Переглянути випуск",
+  "updates.ready": "Оновлення буде встановлено при виході",
   "docx.default.title": "Назва:",
   "docx.default.translator": "Переклад: XX, тел.: XXX-XXX-XXX",
   "docx.default.footer_version": "Версія: XXX,",

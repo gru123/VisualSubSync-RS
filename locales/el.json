@@ -1,4 +1,13 @@
 {
+  "updates.error": "Η ενημέρωση απέτυχε. Δοκιμάστε ξανά αργότερα.",
+  "updates.check": "Έλεγχος για ενημερώσεις",
+  "updates.notify": "Ειδοποίηση για νέες εκδόσεις",
+  "updates.download": "Αυτόματη λήψη ενημερώσεων",
+  "updates.auto": "Αυτόματη ενημέρωση κατά την έξοδο",
+  "updates.folder": "Άνοιγμα φακέλου ενημερώσεων",
+  "updates.current": "Έχετε την τελευταία έκδοση",
+  "updates.available": "Προβολή έκδοσης",
+  "updates.ready": "Η ενημέρωση θα εγκατασταθεί κατά την έξοδο",
   "docx.default.title": "Τίτλος:",
   "docx.default.translator": "Μετάφραση: XX, τηλ.: XXX-XXX-XXX",
   "docx.default.footer_version": "Έκδοση: XXX,",

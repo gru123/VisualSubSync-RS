@@ -1,4 +1,13 @@
 {
+  "updates.error": "Update failed. Try again later.",
+  "updates.check": "Check for updates",
+  "updates.notify": "Notify me of new versions",
+  "updates.download": "Download updates automatically",
+  "updates.auto": "Update automatically on exit",
+  "updates.folder": "Open updates folder",
+  "updates.current": "You have the latest version",
+  "updates.available": "View release",
+  "updates.ready": "Update ready to install on exit",
   "docx.default.title": "Title:",
   "docx.default.translator": "Translator: XX, phone: XXX-XXX-XXX",
   "docx.default.footer_version": "Version: XXX,",

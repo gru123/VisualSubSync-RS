@@ -1,4 +1,13 @@
 {
+  "updates.error": "Nie udało się sprawdzić lub pobrać aktualizacji. Spróbuj później.",
+  "updates.check": "Sprawdź aktualizacje",
+  "updates.notify": "Powiadamiaj o nowych wersjach",
+  "updates.download": "Pobieraj aktualizacje automatycznie",
+  "updates.auto": "Aktualizuj automatycznie przy zamykaniu",
+  "updates.folder": "Otwórz folder aktualizacji",
+  "updates.current": "Masz najnowszą wersję",
+  "updates.available": "Zobacz wydanie",
+  "updates.ready": "Aktualizacja zostanie zainstalowana po zamknięciu programu",
   "docx.default.title": "Tytuł:",
   "docx.default.translator": "Tłumaczenie: XX, tel.: XXX-XXX-XXX",
   "docx.default.footer_version": "Wersja: XXX,",

@@ -4,7 +4,27 @@ use crate::srt::{Cue, Delivery};
 #[derive(Clone, Copy)]
 pub struct Track(pub Option<bool>);
 
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub enum Field {
+    #[default]
+    Text,
+    Actor,
+}
+impl Field {
+    pub fn value(self, row: &Cue) -> &str {
+        match self {
+            Self::Text => &row.2,
+            Self::Actor => row.3.as_ref().map_or("", |e| e.actor.as_str()),
+        }
+    }
+}
+
 impl Track {
+    pub fn has_actors(self, rows: &[Cue]) -> bool {
+        self.rows(rows)
+            .any(|(_, row)| !Field::Actor.value(row).trim().is_empty())
+    }
+
     pub fn next_view(self) -> Option<bool> {
         match self.0 {
             None => Some(false),
@@ -35,8 +55,10 @@ impl Track {
         self,
         rows: &'a [Cue],
         pattern: &'a regex::Regex,
+        field: Field,
     ) -> impl Iterator<Item = (usize, &'a Cue)> {
-        self.rows(rows).filter(move |(_, r)| pattern.is_match(&r.2))
+        self.rows(rows)
+            .filter(move |(_, r)| pattern.is_match(field.value(r)))
     }
 
     pub fn hit(self, rows: &[Cue], t: u64) -> Option<usize> {
@@ -163,6 +185,20 @@ mod tests {
     }
 
     #[test]
+    fn actor_search_respects_delivery() {
+        let mut rows = sample();
+        let all = Track(None);
+        rows[1].2 = "JAN".into();
+        assert!(!all.has_actors(&rows));
+        rows[0].ensure_actor().actor = "JAN".into();
+        assert!(all.has_actors(&rows));
+        assert!(!Track(Some(true)).has_actors(&rows));
+        let re = regex::Regex::new("JAN").unwrap();
+        assert_eq!(all.matches(&rows, &re, Field::Actor).next().unwrap().0, 0);
+        assert_eq!(all.matches(&rows, &re, Field::Text).next().unwrap().0, 1);
+    }
+
+    #[test]
     fn search_and_replace_preserve_master_indices() {
         let mut rows = sample();
         for r in &mut rows {
@@ -170,7 +206,7 @@ mod tests {
         }
         let re = regex::Regex::new(r"Sign (\d+)").unwrap();
         let edits: Vec<_> = Track(Some(true))
-            .matches(&rows, &re)
+            .matches(&rows, &re, Field::Text)
             .map(|(i, r)| (i, re.replace_all(&r.2, "FN $1").into_owned()))
             .collect();
         for (i, text) in edits {
@@ -182,12 +218,15 @@ mod tests {
         );
         assert_eq!(
             Track(Some(false))
-                .matches(&rows, &re)
+                .matches(&rows, &re, Field::Text)
                 .map(|(i, _)| i)
                 .collect::<Vec<_>>(),
             [0]
         );
-        assert_eq!(Track(Some(true)).matches(&rows, &re).count(), 0);
+        assert_eq!(
+            Track(Some(true)).matches(&rows, &re, Field::Text).count(),
+            0
+        );
     }
     #[test]
     fn hit_and_playback_skip_hidden_rows() {
@@ -226,7 +265,13 @@ mod tests {
         shifted[0].0 = 1;
         let mut result = view.shifted_tail(&rows, shifted).unwrap();
         let mut active = 0;
-        crate::row_order::by_start(&mut result, |r| r.0, &mut active, &mut Default::default(), &mut []);
+        crate::row_order::by_start(
+            &mut result,
+            |r| r.0,
+            &mut active,
+            &mut Default::default(),
+            &mut [],
+        );
         assert_eq!(result[0], rows[1]);
         assert_eq!(result[active].0, 1);
         let forced = Track(Some(true));

@@ -1,4 +1,13 @@
 {
+  "updates.error": "Aktualisierung fehlgeschlagen. Später erneut versuchen.",
+  "updates.check": "Nach Updates suchen",
+  "updates.notify": "Über neue Versionen informieren",
+  "updates.download": "Updates automatisch herunterladen",
+  "updates.auto": "Beim Beenden automatisch aktualisieren",
+  "updates.folder": "Update-Ordner öffnen",
+  "updates.current": "Die Version ist aktuell",
+  "updates.available": "Neue Version ansehen",
+  "updates.ready": "Das Update wird beim Beenden installiert",
   "docx.default.title": "Titel:",
   "docx.default.translator": "Übersetzung: XX, Tel.: XXX-XXX-XXX",
   "docx.default.footer_version": "Fassung: XXX,",

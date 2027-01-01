@@ -1,5 +1,7 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+mod updates;
+mod update_ui;
 mod cleanup;
 mod row_order;
 mod startup_project;
@@ -2305,6 +2307,9 @@ fn editor_with_preferences(
             this.load_spelling(cx);
         }
         this.schedule(cx);
+        if this.prefs.notify_release || this.prefs.auto_download {
+            this.check_release(false, true, w, cx);
+        }
         let recent = this.prefs.recent.first().filter(|_| this.prefs.reopen).cloned();
         if let Some(path) = startup_project::choose(std::env::args_os().skip(1).map(PathBuf::from), recent) {
             this.open_project(path, w, cx);
@@ -2369,6 +2374,7 @@ fn main() {
             // The default on Windows and Linux would quit before the final settings write.
             cx.set_quit_mode(QuitMode::Explicit);
             cx.on_app_quit(|cx| {
+                updates::on_quit();
                 let tail = preferences::pending_settings(cx);
                 async move {
                     if let Some(task) = tail {

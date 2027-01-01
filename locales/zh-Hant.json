@@ -1,4 +1,13 @@
 {
+  "updates.error": "更新失敗，請稍後再試。",
+  "updates.check": "檢查更新",
+  "updates.notify": "有新版本時通知我",
+  "updates.download": "自動下載更新",
+  "updates.auto": "結束時自動更新",
+  "updates.folder": "開啟更新資料夾",
+  "updates.current": "已是最新版本",
+  "updates.available": "查看新版本",
+  "updates.ready": "結束時將安裝更新",
   "docx.default.title": "標題：",
   "docx.default.translator": "翻譯：XX，電話：XXX-XXX-XXX",
   "docx.default.footer_version": "版本：XXX，",

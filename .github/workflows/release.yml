@@ -75,6 +75,8 @@ jobs:
           if (!(Test-Path "$bin/libclang.dll")) { throw "Missing libclang.dll in $bin" }
           "LIBCLANG_PATH=$bin" >> $env:GITHUB_ENV
       - name: Build native editor
+        env:
+          VSS_RELEASE: ${{ inputs.tag || (github.ref_type == 'tag' && github.ref_name) || '' }}
         shell: bash
         run: |
           if [[ "${{ matrix.platform }}" == macos-arm64 && "$(uname -m)" == x86_64 ]]; then
@@ -99,6 +101,7 @@ jobs:
           mkdir -p out
           cp target/release/vss-dark.exe package/
           test -s package/FFmpeg-LICENSE.txt
+          if [[ "${{ matrix.platform }}" == windows-x64 ]]; then python .github/update.py package; fi
       - name: Compress Windows package
         if: runner.os == 'Windows'
         shell: pwsh
@@ -166,6 +169,7 @@ jobs:
             sha256sum "${files[@]}"
             echo '```'
             echo '</details>'
+            python3 ../.github/update.py VisualSubSync-RS-windows-x64.zip
           } > notes.md
           flags=()
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then

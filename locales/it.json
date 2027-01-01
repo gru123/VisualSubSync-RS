@@ -1,4 +1,13 @@
 {
+  "updates.error": "Aggiornamento non riuscito. Riprova più tardi.",
+  "updates.check": "Controlla aggiornamenti",
+  "updates.notify": "Segnala nuove versioni",
+  "updates.download": "Scarica aggiornamenti automaticamente",
+  "updates.auto": "Aggiorna automaticamente alla chiusura",
+  "updates.folder": "Apri cartella aggiornamenti",
+  "updates.current": "La versione è aggiornata",
+  "updates.available": "Vedi versione",
+  "updates.ready": "L’aggiornamento verrà installato alla chiusura",
   "docx.default.title": "Titolo:",
   "docx.default.translator": "Traduzione: XX, tel.: XXX-XXX-XXX",
   "docx.default.footer_version": "Versione: XXX,",

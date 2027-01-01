@@ -1,5 +1,8 @@
 # VisualSubSync RS — Development checklist
 
+- ✅ Search, filter and replace in Text or Actor, respecting the current FN view.
+- ✅ Add optional background release checks, verified downloads and Windows x64 Inno updates on exit.
+- [ ] Verify installed Windows x64 upgrades on a real machine, including the executable-only path and full installer fallback.
 - ✅ Open projects with missing tracks, keep available originals in their slots and verify waveform cache regeneration.
 - ✅ Start new subtitles with empty text and localize dialogue list (DOCX) defaults in all 13 languages.
 - ✅ Group Save as with the File menu save commands and bind Ctrl+Shift+S.

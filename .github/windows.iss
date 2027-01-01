@@ -19,6 +19,12 @@ CloseApplications=yes
 [Files]
 Source: "..\package\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
+[INI]
+Filename: "{app}\VisualSubSyncRS.install"; Section: "Setup"; Key: "Installed"; String: "1"
+
+[UninstallDelete]
+Type: files; Name: "{app}\VisualSubSyncRS.install"
+
 [Icons]
 Name: "{userprograms}\VisualSubSync RS"; Filename: "{app}\vss-dark.exe"; WorkingDir: "{app}"
 

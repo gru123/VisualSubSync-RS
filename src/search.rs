@@ -1,10 +1,12 @@
 use super::*;
+use wave_track::Field;
 use gpui_kit::component::menu::{DropdownMenu, PopupMenuItem};
 use gpui_kit::component::{checkbox::Checkbox, radio::Radio};
 use std::ops::Range;
 
 #[derive(Default)]
 pub struct State {
+    field: Field,
     favorite: Option<String>,
     values: [String; 2],
     history: [Vec<String>; 2],
@@ -75,6 +77,14 @@ impl Editor {
         self.draft(cx)?;
         let track = wave_track::Track(self.nav.search.delivery);
         let state = &mut self.nav.search;
+        if state.field == Field::Actor && !track.has_actors(&self.rows) {
+            state.last = None;
+            if op != Preview {
+                return Err(tr("not_found").into());
+            }
+            state.field = Field::Text;
+        }
+        let field = state.field;
         let [query, replacement] = state.values.clone();
         let flags = state.flags;
         let re = pattern(&query, flags)?;
@@ -82,7 +92,7 @@ impl Editor {
             state.remember();
         }
         let previous = state.last.take().filter(|(i, _, original)| {
-            *i == self.index && self.rows.get(*i).is_some_and(|r| r.2 == *original)
+            *i == self.index && self.rows.get(*i).is_some_and(|r| field.value(r) == original)
         });
         let cursor = self.text.read(cx).selected_range();
         let mut start = if let Some((i, r, _)) = &previous {
@@ -95,24 +105,28 @@ impl Editor {
         } else {
             (0, 0)
         };
+        if field == Field::Actor && previous.is_none() {
+            start.1 = 0;
+        }
         let mut count = 0;
         if !matches!(op, Find | Preview) {
             if self.nav.mode.timing() {
                 return Err(tr("invalid_value").into());
             }
             let mut edits = Vec::new();
-            for (i, row) in track.matches(&self.rows, &re) {
+            for (i, row) in track.matches(&self.rows, &re, field) {
                 if (op != All && i != self.index) || (op == All && flags[1] && i < self.index) {
                     continue;
                 }
+                let value = field.value(row);
                 let mut out = String::new();
                 let mut end = 0;
-                for caps in re.captures_iter(&row.2) {
+                for caps in re.captures_iter(value) {
                     let m = caps.get(0).unwrap();
                     if op != All && !previous.as_ref().is_some_and(|(_, r, _)| *r == m.range()) {
                         continue;
                     }
-                    out.push_str(&row.2[end..m.start()]);
+                    out.push_str(&value[end..m.start()]);
                     if flags[3] {
                         caps.expand(&replacement, &mut out)
                     } else {
@@ -122,8 +136,11 @@ impl Editor {
                     start = (i, out.len() + usize::from(m.is_empty()));
                     count += 1;
                 }
-                out.push_str(&row.2[end..]);
-                if out != row.2 {
+                out.push_str(&value[end..]);
+                if out != value {
+                    if field == Field::Actor && (out.contains(['\r', '\n']) || (self.ass.is_some() && out.contains(','))) {
+                        return Err(tr("actor_names_cannot_contain_commas_or_line_breaks").into());
+                    }
                     if self.ass.is_none() && out.lines().any(|l| l.trim().is_empty()) {
                         return Err(tr("invalid_value").into());
                     }
@@ -133,13 +150,17 @@ impl Editor {
             if !edits.is_empty() {
                 self.checkpoint();
                 for (i, text) in edits {
-                    self.rows[i].2 = text
+                    match field {
+                        Field::Text => self.rows[i].2 = text,
+                        Field::Actor => self.rows[i].ensure_actor().actor = text,
+                    }
                 }
+                if field == Field::Actor { self.prepare_actors(); }
                 self.load(w, cx);
                 self.refresh_report(w, cx);
             }
         }
-        let matches: Vec<_> = track.matches(&self.rows, &re).map(|(i, _)| i).collect();
+        let matches: Vec<_> = track.matches(&self.rows, &re, field).map(|(i, _)| i).collect();
         let total = matches.len();
         if matches!(op, Find | Preview | ReplaceFind) {
             let next = matches
@@ -147,7 +168,7 @@ impl Editor {
                 .copied()
                 .filter(|&i| i >= start.0)
                 .find_map(|i| {
-                    re.find_iter(&self.rows[i].2)
+                    re.find_iter(field.value(&self.rows[i]))
                         .find(|m| i != start.0 || m.start() >= start.1)
                         .map(|m| (i, m.range()))
                 })
@@ -156,7 +177,7 @@ impl Editor {
                         return None;
                     }
                     let i = *matches.first()?;
-                    Some((i, re.find(&self.rows[i].2)?.range()))
+                    Some((i, re.find(field.value(&self.rows[i]))?.range()))
                 });
             if let Some((i, r)) = next {
                 if op != Preview || i != self.index {
@@ -164,9 +185,12 @@ impl Editor {
                 } else {
                     self.scroll_row(i);
                 }
-                self.text
-                    .update(cx, |field, cx| field.set_selected_range(r.clone(), cx));
-                self.nav.search.last = Some((i, r, self.rows[i].2.clone()));
+                if field == Field::Actor {
+                    self.actor.update(cx, |f, cx| f.set_selected_range(r.clone(), cx));
+                } else {
+                    self.text.update(cx, |f, cx| f.set_selected_range(r.clone(), cx));
+                }
+                self.nav.search.last = Some((i, r, field.value(&self.rows[i]).to_owned()));
             }
         }
         if flags[4] {
@@ -188,7 +212,7 @@ impl Editor {
             "#{} · {}: {total} · {}",
             self.index + 1,
             tr("matching_subtitles"),
-            self.current().2
+            field.value(self.current())
         ))
     }
     pub fn again(&mut self, w: &mut Window, cx: &mut Context<Self>) {
@@ -333,6 +357,11 @@ impl Editor {
     }
     pub fn refresh_filter(&mut self) {
         let s = &mut self.nav.search;
+        if s.field == Field::Actor && !wave_track::Track(s.delivery).has_actors(&self.rows) {
+            s.field = Field::Text;
+            s.last = None;
+            s.filtered = None;
+        }
         let text_filter = s.panel.as_ref().is_some_and(|p| p.goto.is_none())
             && s.flags[4]
             && !s.values[0].is_empty();
@@ -348,7 +377,7 @@ impl Editor {
             .rows(&self.rows)
             .filter(|(_, r)| {
                 re.as_ref()
-                    .is_none_or(|result| result.as_ref().is_ok_and(|re| re.is_match(&r.2)))
+                    .is_none_or(|result| result.as_ref().is_ok_and(|re| re.is_match(s.field.value(r))))
             })
             .map(|(i, _)| i)
             .collect();
@@ -382,7 +411,7 @@ impl Editor {
             pos.x.clamp(px(0.), size.width - width),
             pos.y.clamp(
                 px(0.),
-                (size.height - px(if goto { 210. } else { 420. })).max(px(0.)),
+                (size.height - px(if goto { 210. } else { 456. })).max(px(0.)),
             ),
         );
         let mut d = div()
@@ -478,7 +507,7 @@ impl Editor {
             let timing = self.nav.mode.timing();
             let valid =
                 state.last.as_ref().is_some_and(|(i, _, original)| {
-                    *i == self.index && self.current().2 == *original
+                    *i == self.index && state.field.value(self.current()) == original
                 }) && state.values[0] == fields[0].read(cx).value().to_string();
             let editor = cx.entity();
             for (i, label) in ["find", "replace_with"].into_iter().enumerate() {
@@ -588,8 +617,23 @@ impl Editor {
                             .on_click(cx.listener(|this, _, w, cx| this.close_tool(w, cx))),
                     ),
                 );
+            let actors = wave_track::Track(state.delivery).has_actors(&self.rows);
+            let mut columns = bar().gap_4();
+            for (i, (field, label)) in [(Field::Text, "text"), (Field::Actor, "actor")].into_iter().enumerate() {
+                columns = columns.child(
+                    Radio::new(("find-column", i))
+                        .label(tr(label))
+                        .checked(state.field == field)
+                        .disabled(field == Field::Actor && !actors)
+                        .on_click(cx.listener(move |this, _, w, cx| {
+                            this.nav.search.field = field;
+                            this.execute_tool(Operation::Preview, w, cx);
+                        })),
+                );
+            }
             return Some(
                 d.child(bar().child(options).child(buttons))
+                    .child(columns)
                     .child(div().text_xs().truncate().child(state.status.clone()))
                     .into_any_element(),
             );

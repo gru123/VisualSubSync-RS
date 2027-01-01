@@ -1,4 +1,13 @@
 {
+  "updates.error": "No se pudo actualizar. Inténtalo más tarde.",
+  "updates.check": "Buscar actualizaciones",
+  "updates.notify": "Avisar de nuevas versiones",
+  "updates.download": "Descargar actualizaciones automáticamente",
+  "updates.auto": "Actualizar automáticamente al salir",
+  "updates.folder": "Abrir carpeta de actualizaciones",
+  "updates.current": "Ya tienes la última versión",
+  "updates.available": "Ver nueva versión",
+  "updates.ready": "La actualización se instalará al salir",
   "docx.default.title": "Título:",
   "docx.default.translator": "Traducción: XX, tel.: XXX-XXX-XXX",
   "docx.default.footer_version": "Versión: XXX,",

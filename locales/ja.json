@@ -1,4 +1,13 @@
 {
+  "updates.error": "更新できませんでした。後でもう一度お試しください。",
+  "updates.check": "更新を確認",
+  "updates.notify": "新しいバージョンを通知",
+  "updates.download": "更新を自動ダウンロード",
+  "updates.auto": "終了時に自動更新",
+  "updates.folder": "更新フォルダーを開く",
+  "updates.current": "最新バージョンです",
+  "updates.available": "リリースを表示",
+  "updates.ready": "終了時に更新がインストールされます",
   "docx.default.title": "タイトル：",
   "docx.default.translator": "翻訳：XX、電話：XXX-XXX-XXX",
   "docx.default.footer_version": "バージョン：XXX、",

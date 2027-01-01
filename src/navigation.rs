@@ -105,11 +105,19 @@ pub(super) const MENUS: [&[(&str, &str)]; 7] = [
         ("js_check", "error_report"),
     ],
     &[],
-    &[("about", "about")],
+    &[
+        ("check_release", "updates.check"),
+        ("notify_release", "updates.notify"),
+        ("auto_download", "updates.download"),
+        ("update_folder", "updates.folder"),
+        ("", ""),
+        ("about", "about"),
+    ],
 ];
 #[derive(Default)]
 pub struct State {
     pub(crate) native: native_menu::State,
+    pub checking_release: bool,
     pub checking_js: bool,
     pub nf_preview: std::rc::Weak<std::cell::Cell<Option<(usize, u64, u64)>>>,
     pub(super) report: std::rc::Weak<std::cell::RefCell<plugins::ReportView>>,
@@ -204,6 +212,7 @@ impl Editor {
     }
     pub(super) fn menu_flags(&self, id: &str) -> (bool, bool) {
         let disabled = match id {
+            "check_release" => self.nav.checking_release,
             "delay" | "merge_sentences" | "split_dialogs" if self.nav.mode.locked() => true,
             "write" => self.prefs.source.is_none(),
             "tracks" => true,
@@ -238,6 +247,8 @@ impl Editor {
             _ => false,
         };
         let checked = match id {
+            "notify_release" => self.prefs.notify_release,
+            "auto_download" => self.prefs.auto_download,
             "loop" => self.nav.repeat,
             "silent" => self.prefs.wave.silent,
             "wave_vo2" => self.prefs.wave_vo2,
@@ -266,7 +277,7 @@ impl Editor {
             }
             for &(id, label) in MENUS[i] {
                 let v = view.clone();
-                let title = tr(label);
+                let title = tr(if id == "auto_download" && updates::installed() { "updates.auto" } else { label });
                 m = match id {
                     "" => m.separator(),
                     "recent" => {
@@ -544,6 +555,20 @@ impl Editor {
             "merge_sentences" => self.list_edit(list_edit::Edit::MergeSentences, w, cx),
             "split_dialogs" => self.list_edit(list_edit::Edit::SplitAll, w, cx),
             "docx" => self.open_dialogue(w, cx),
+            "check_release" => self.check_release(true, false, w, cx),
+            "update_folder" => commands::open_folder(speakers::home().join("Updates"),cx,|_,_|{}),
+            "notify_release" | "auto_download" => {
+                if id == "notify_release" {
+                    self.prefs.notify_release = !self.prefs.notify_release;
+                } else {
+                    self.prefs.auto_download = !self.prefs.auto_download;
+                    if !self.prefs.auto_download { *updates::PENDING.lock().unwrap() = None; }
+                }
+                self.persist_settings(cx);
+                if (id == "auto_download" && self.prefs.auto_download) || (id == "notify_release" && self.prefs.notify_release) {
+                    self.check_release(false, false, w, cx);
+                }
+            }
             "about" => {
                 let icon = shell::about_icon();
                 let copied = std::rc::Rc::new(std::cell::Cell::new(false));
@@ -609,7 +634,7 @@ impl Editor {
                         .gap_1()
                         .text_size(px(12.))
                         .text_color(muted)
-                        .child(concat!(env!("CARGO_PKG_VERSION"), " ·"))
+                        .child(format!("{} ·", updates::VERSION))
                         .child(commit)
                         .child(concat!("· ", env!("CARGO_PKG_AUTHORS")));
                     let header = div()

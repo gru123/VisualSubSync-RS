@@ -202,6 +202,8 @@ pub struct Prefs {
     pub alternating: bool,
     pub scrub: Option<u64>,
     pub order: usize,
+    pub notify_release: bool,
+    pub auto_download: bool,
     pub reopen: bool,
     pub timing_space: u8,
     pub wheel: [usize; 3],
@@ -323,6 +325,8 @@ impl Prefs {
                 .as_u64()
                 .filter(|n| *n <= 2)
                 .unwrap_or_default() as u8;
+            p.notify_release = v["notify_release"] == true;
+            p.auto_download = v["auto_download"] == true;
             p.reopen = v["reopen"] == true;
             if let Ok(wheel) = serde_json::from_value::<[usize; 3]>(v["wheel"].clone())
                 && [0, 1, 2].iter().all(|i| wheel.contains(i))
@@ -415,6 +419,8 @@ impl Prefs {
             "play": self.on_play,
             "guide": self.help_seen,
         });
+        settings_json["notify_release"] = self.notify_release.into();
+        settings_json["auto_download"] = self.auto_download.into();
         settings_json["toolbar_hidden"] = serde_json::json!(self.toolbar_hidden);
         settings_json["toolbar_order"] = serde_json::json!(self.toolbar_order);
         settings_json
