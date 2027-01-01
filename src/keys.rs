@@ -63,7 +63,7 @@ pub const ACTIONS: [(&str, &str, &str); 182] = [
     ("translate", "translate", ""),
     ("ref", "open_reference_vo", ""),
     ("ref2", "open_reference_vo_2", ""),
-    ("as", "save_as", ""),
+    ("as", "save_as", "Ctrl+Shift+S"),
     ("preset", "load_preset", ""),
     ("exit", "exit", ""),
     ("refs", "show_hide_reference_vo", ""),
@@ -220,6 +220,7 @@ pub fn preset(n: usize) -> Bindings {
         ("play", "F1"),
         ("video", "F4"),
         ("save", "Ctrl+S"),
+        ("as", "Ctrl+Shift+S"),
         ("undo", "Ctrl+Z"),
         ("redo", "Ctrl+Y"),
     ] {
@@ -1267,7 +1268,8 @@ mod tests {
                     assert!(key.is_empty() || used.insert(key), "{n} {id} {key}");
                 }
                 if mode == Timing {
-                    assert_eq!(used.len(), 6)
+                    assert_eq!(lookup(&map, mode, "as"), "Ctrl+Shift+S");
+                    assert_eq!(used.len(), 7)
                 }
             }
             assert_eq!(lookup(&map, Normal, "clear_selection"), "F7");
@@ -1320,6 +1322,7 @@ mod tests {
             ("new", "Ctrl+N"),
             ("project", "Ctrl+O"),
             ("save", "Ctrl+S"),
+            ("as", "Ctrl+Shift+S"),
             ("undo", "Ctrl+Z"),
             ("redo", "Ctrl+Y"),
             ("find", "Ctrl+F"),

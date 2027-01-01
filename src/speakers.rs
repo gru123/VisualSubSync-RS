@@ -942,17 +942,9 @@ impl Editor {
                     if self.ass.is_some() {
                         return Err("Already in ASS format".into());
                     }
-                    let (doc, template) = Ass::parse(include_str!("../speakers/default.ass"))?;
+                    let (doc, _) = Ass::parse(include_str!("../speakers/default.ass"))?;
                     self.checkpoint();
-                    for row in &mut self.rows {
-                        let old = row.3.take();
-                        row.3 = template[0].3.clone();
-                        if let Some(old) = old {
-                            let e = row.ensure_actor();
-                            e.actor = old.actor;
-                            e.voice = old.voice;
-                        }
-                    }
+                    doc.adopt(&mut self.rows);
                     self.ass = Some(doc);
                     self.name = PathBuf::from(&self.name)
                         .with_extension("ass")

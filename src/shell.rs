@@ -103,7 +103,19 @@ impl Editor {
                                 menu.scrollable(true).max_h(px(320.))
                             }))
                     })
-                    .child(div().flex_1().min_w_0().truncate().child(name)),
+                    .child(div().flex_1().min_w_0().truncate().child(name))
+                    .when_some(match action {
+                        ReferenceFile(slot) if path.is_some() => Some(slot),
+                        _ => None,
+                    }, |row, slot| row.child(
+                        ui_button(("clear-reference", slot), cx)
+                            .compact()
+                            .label(tr("clear"))
+                            .disabled(self.dialog || self.save_pending)
+                            .on_click(cx.listener(move |this, _, w, cx| {
+                                this.run(RemoveReference(slot), w, cx);
+                            })),
+                    )),
             );
         }
         files.track_focus(&self.cinema_focus)

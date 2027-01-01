@@ -221,10 +221,12 @@ impl Ass {
             }
             while cues
                 .peek()
-                .is_some_and(|cue| cue.3.as_ref().unwrap().line == i)
+                .is_some_and(|cue| cue.3.as_ref().unwrap().line <= i)
             {
                 let Cue(a, b, text, event) = cues.next().unwrap();
-                let mut parts = fields(line, self.format.len());
+                // Reordered cues still own their original style, margins and effects.
+                let template = &self.lines[event.as_ref().unwrap().line];
+                let mut parts = fields(template, self.format.len());
                 let start = (a + 5) / 10;
                 parts[self.start] = stamp(start);
                 parts[self.end] = stamp(((b + 5) / 10).max(start + 1));
@@ -314,4 +316,18 @@ fn export_new_ass() {
     assert_eq!(saved, rows);
     assert_eq!(saved[0].2, "{\\i1}Hej{\\i0}\nTak");
     assert_eq!(saved[0].3.as_ref().unwrap().actor, "KEN");
+}
+
+#[test]
+fn reordered_dialogues_keep_templates() {
+    let source = "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 0,0:00:02.00,0:00:03.00,Default,A,0,0,0,,First\nComment: existing\nDialogue: 1,0:00:00.00,0:00:01.00,Sign,B,1,2,3,,Second";
+    let (doc, mut rows) = Ass::parse(source).unwrap();
+    rows.sort_by_key(|r| r.0);
+    let output = doc.encode(&rows);
+    assert!(output.contains("Comment: existing"));
+    assert!(output.contains("Sign,B,1,2,3,,Second"));
+    let (_, saved) = Ass::parse(&output).unwrap();
+    assert_eq!(saved.len(), 2);
+    assert_eq!(saved[0].2, "Second");
+    assert_eq!(saved[1].2, "First");
 }

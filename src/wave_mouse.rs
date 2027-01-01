@@ -275,3 +275,61 @@ fn snap_to_visible_cut() {
     assert_eq!(nearest_cut(1000, 60, &[939]), 1000);
     assert_eq!(nearest_cut(10, 60, &[]), 10);
 }
+
+// Non-Netflix presets use their own asymmetric shot offsets and minimum gap.
+pub fn preset_edge(
+    cuts: &[u64],
+    t: u64,
+    end: bool,
+    radius: u64,
+    [before, after, _]: [u64; 3],
+    gap: u64,
+    bounds: (u64, u64),
+) -> Option<u64> {
+    let (lo, hi) = bounds;
+    let left = cuts.partition_point(|&c| c < t.saturating_sub(after + radius));
+    let right = cuts.partition_point(|&c| c <= t.saturating_add(before.max(gap) + radius));
+    let anchor = |c: u64| if end { c.saturating_sub(gap) } else { c };
+    let inside = |v: u64| {
+        let i = cuts.partition_point(|&c| c < v);
+        cuts[i.saturating_sub(1)..(i + 1).min(cuts.len())]
+            .iter()
+            .any(|&c| {
+                v != anchor(c)
+                    && ((v < c && c - v < before)
+                        || (v > c && v - c < after)
+                        || (v == c && before + after > 0))
+            })
+    };
+    let protected = inside(t);
+    cuts[left..right]
+        .iter()
+        .flat_map(|&c| {
+            [
+                Some(anchor(c)),
+                (before > 0).then(|| c.saturating_sub(before)),
+                (after > 0).then(|| c.saturating_add(after)),
+            ]
+        })
+        .flatten()
+        .filter(|&v| (lo..=hi).contains(&v) && (protected || v.abs_diff(t) <= radius) && !inside(v))
+        .min_by_key(|&v| v.abs_diff(t))
+}
+
+#[test]
+fn preset_shot_edges() {
+    let snap = |t, end| preset_edge(&[2000], t, end, 10, [160, 240, 0], 80, (0, 5000));
+    assert_eq!(snap(1960, false), Some(2000));
+    assert_eq!(snap(1960, true), Some(1920));
+    assert_eq!(snap(1850, true), Some(1840));
+    assert_eq!(snap(2180, false), Some(2240));
+    assert_eq!(snap(2400, false), None);
+    assert_eq!(
+        preset_edge(&[2000], 1960, true, 10, [160, 240, 0], 80, (1930, 1990)),
+        None
+    );
+    assert_eq!(
+        preset_edge(&[], 2000, true, 10, [160, 240, 0], 80, (0, 5000)),
+        None
+    );
+}

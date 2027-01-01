@@ -238,10 +238,21 @@ impl Editor {
                                 t = if end { cue.1 } else { cue.0 };
                             }
                         }
+                    } else if self.prefs.wave.zones {
+                        let rate = self.streams.fps.map(|r| r.ratio());
+                        let offsets = super::wave_mouse::offsets_ms(
+                            self.prefs.sc_offsets, self.prefs.sc_frames, rate,
+                        );
+                        let (cuts, visible) = self.scenes.plugin_data();
+                        if visible {
+                            let radius = if self.prefs.wave.snap_scene { radius } else { 0 };
+                            t = super::wave_mouse::preset_edge(
+                                cuts, t, end, radius, offsets,
+                                self.prefs.rules.gap_ms(rate), (lo, hi),
+                            ).unwrap_or(t);
+                        }
                     } else if self.prefs.wave.snap_scene {
-                        let cuts = self
-                            .scenes
-                            .visible(t.saturating_sub(radius), 2 * radius + 1);
+                        let cuts = self.scenes.visible(t.saturating_sub(radius), 2 * radius + 1);
                         t = super::wave_mouse::nearest_cut(t, radius, &cuts);
                     }
                 }
@@ -373,19 +384,16 @@ impl Editor {
             || super::wave_mouse::offsets_ms(self.prefs.sc_offsets, self.prefs.sc_frames, rate),
             |nf| nf.zones(),
         );
+        let gap = self.prefs.rules.timing(rate).map_or_else(
+            || self.prefs.rules.gap_ms(rate), |nf| nf.gap_ms(),
+        );
         let [before, after, _] = offsets;
         let left = base.saturating_sub(after);
         let cuts = if overview {
             vec![]
         } else {
-            self.scenes.visible(left, base + length + before - left)
+            self.scenes.visible(left, base + length + before.max(gap) - left)
         };
-        let nf_gap = self
-            .prefs
-            .rules
-            .timing(rate)
-            .filter(|_| wave.zones)
-            .map(|nf| nf.gap_ms());
         let zones = if wave.zones {
             super::wave_mouse::safety_zones(
                 &cuts,
@@ -505,14 +513,10 @@ impl Editor {
                     for (a, b) in zones {
                         w.paint_quad(fill(
                             block(pos(a), 0., pos(b) - pos(a), height),
-                            if nf_gap.is_some() {
-                                rgba(0x9b8cff1c)
-                            } else {
-                                rgba((colors.scene << 8) | 0x50)
-                            },
+                            rgba(0x9b8cff1c),
                         ));
                     }
-                    if let Some(gap) = nf_gap {
+                    if wave.zones && gap > 0 {
                         for &cut in &cuts {
                             let a = cut.saturating_sub(gap).max(base);
                             let b = cut.min(base + length);

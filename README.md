@@ -17,6 +17,10 @@ See the [development checklist](TODO.md) for completed work and pending platform
 3. Open **Error report** to inspect issues. Select a result to navigate to its cue. Right-click for available fixes.
 4. Save the subtitles and the project. Keep the original media and reference files accessible.
 
+**File → Save as…** (Ctrl+Shift+S) writes a new subtitle file. An open RS project follows the saved file, including after SRT to ASS conversion. The project keeps forced narrative flags and a backup of actor names. When opening an ASS project, a nonempty actor in the ASS file takes precedence. For a legacy project, save an RS project copy to keep the original project unchanged.
+
+In **File → Project properties**, click **Clear** beside either original to detach it without deleting the file. Save the project to keep this change.
+
 ## Editing and review
 
 - To correct a single original, open the delay menu above **Original #1** or **Original #2**. Choose a step or use **Custom** to enter the total offset in milliseconds. For example, enter **−500** (type `-500`) if the original appears half a second late. Program timecode sets the common time origin and stays unchanged.

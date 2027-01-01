@@ -36,4 +36,6 @@ The suggestions use word boundaries and character limits. They skip marked-up te
 
 ## Waveform magnets
 
-Brown marks the two frames before a cut. Pale violet marks the surrounding half-second review window. With Netflix timing enabled, starts snap to the cut and ends snap two frames before it. Both edges can also snap to the outer limits, rounded outward to whole frames. Hold Ctrl while dragging and releasing to bypass shot magnets. Frame alignment and overlap protection still apply. Other profiles retain their configured snap radius and safety zones.
+For other presets, enable safety zones in **Preferences → WAV display**. Violet shows the configured before and after offsets. Brown shows the minimum gap before a shot change. Inside a zone, drag the start to the cut or the end to the gap boundary. Both edges can also snap to the outer limits. The optional six-pixel magnet extends the reach. Hold Ctrl to bypass snapping.
+
+For Netflix, brown marks the two frames before a cut. Pale violet marks the surrounding half-second review window. With Netflix timing enabled, starts snap to the cut and ends snap two frames before it. Both edges can also snap to the outer limits, rounded outward to whole frames. Hold Ctrl while dragging and releasing to bypass shot magnets. Frame alignment and overlap protection still apply. Other profiles retain their configured snap radius and safety zones.

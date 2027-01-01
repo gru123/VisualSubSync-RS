@@ -1,5 +1,10 @@
 # VisualSubSync RS — Development checklist
 
+- ✅ Group Save as with the File menu save commands and bind Ctrl+Shift+S.
+- ✅ Clear either original independently in Project properties.
+- ✅ Apply violet shot zones and boundary snapping with preset-specific offsets and gaps.
+- ✅ Link successful subtitle saves to the RS project and retain actor names, FN flags and reordered ASS dialogue rows.
+
 - ✅ Keep cues, selection and raw times aligned when start times cross.
 - ✅ Open a project passed on launch before considering recent projects and register Windows Open with support.
 - ✅ Reassign vacant project actor shortcuts by frequency without renumbering active actors.

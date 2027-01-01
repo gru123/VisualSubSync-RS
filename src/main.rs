@@ -615,6 +615,7 @@ impl Editor {
                 Audio
                     | Open
                     | NewTranslation
+                    | RemoveReference(_)
                     | FilterWave(_)
                     | Channel(_)
                     | Gain(_)
@@ -650,6 +651,9 @@ impl Editor {
             }
             RemoveReference(slot) => {
                 self.references[slot] = None;
+                self.tm.invalidate();
+                self.video.invalidate();
+                cx.notify();
                 return Ok(());
             }
             Open => {
@@ -965,9 +969,22 @@ impl Editor {
         let tc = self.tc;
         let backup = self.prefs.backup;
         let file = path.clone();
-        let task = cx
-            .background_executor()
-            .spawn(async move { subtitle_save::save(&file, &data, backup, inferred, &references) });
+        let project_write = if !self.nav.legacy && let Some(project) = self.nav.project.clone() {
+            let mut rows = saved.clone();
+            if let Some(doc) = &conversion {
+                doc.adopt(&mut rows);
+            }
+            Some(self.project_writer(project, path.clone(), rows)?)
+        } else {
+            None
+        };
+        let task = cx.background_executor().spawn(async move {
+            subtitle_save::save(&file, &data, backup, inferred, &references)?;
+            if let Some(write) = project_write {
+                write().map_err(|error| format!("{} • {}: {error}", tr("subtitles_saved"), tr("save_failed")))?;
+            }
+            Ok::<(), String>(())
+        });
         self.save_pending = true;
         self.message = tr("drive.wait").into();
         cx.spawn_in(w, async move |weak, cx| {
@@ -981,7 +998,8 @@ impl Editor {
                     }
                     if let Err(error) = result {
                         this.message = i18n::translate(&error).to_owned();
-                        if saved.is_empty() {
+                        if saved.is_empty() || this.nav.project.is_some() {
+                            this.dirty = true;
                             let reason = this.message.clone();
                             w.open_alert_dialog(cx, move |alert, _, cx| {
                                 alert
@@ -1039,11 +1057,10 @@ impl Editor {
         self.loaded = true;
         self.name = path.file_name().unwrap().to_string_lossy().into_owned();
         self.message = tr("subtitles_saved").into();
-        if !self.nav.legacy
-            && let Some(project) = self.nav.project.clone()
-        {
-            self.write_project(project, cx)?;
-        } else if self.rows.iter().any(|r| r.delivery() != Delivery::Regular)
+        if !self.nav.legacy && self.nav.project.is_some() {
+            self.message = tr("project_saved").into();
+        } else if (self.nav.legacy && target == "ass")
+            || self.rows.iter().any(|r| r.delivery() != Delivery::Regular)
             || target == "srt"
                 && self
                     .rows
@@ -1053,7 +1070,9 @@ impl Editor {
             // SRT is saved, but the actor assignments still need a project.
             self.dirty = true;
             self.message = tr(
-                if self.rows.iter().any(|r| r.delivery() != Delivery::Regular) {
+                if self.nav.legacy {
+                    "save_a_copy_in_visualsubsync_rs_format"
+                } else if self.rows.iter().any(|r| r.delivery() != Delivery::Regular) {
                     "fn.save"
                 } else {
                     "srt_saved_save_the_project_to_keep_actor"

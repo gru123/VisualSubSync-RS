@@ -45,11 +45,14 @@ pub fn append(data: &mut String, rows: &[Cue], tc: u64) {
             data.push_str(&format!("{id}={value}\r\n"));
         }
     }
+    let ass = rows.first().is_some_and(Cue::is_ass);
+    let ids = if ass {
+        delivery_keys(rows, tc)
+    } else {
+        keys(rows, tc)
+    };
     let mut started = false;
-    for (row, key) in rows.iter().zip(keys(rows, tc)) {
-        if row.is_ass() {
-            continue;
-        }
+    for (row, key) in rows.iter().zip(ids) {
         let Some(actor) = row
             .3
             .as_ref()
@@ -59,7 +62,11 @@ pub fn append(data: &mut String, rows: &[Cue], tc: u64) {
             continue;
         };
         if !started {
-            data.push_str("\r\n[SrtActors]\r\n");
+            data.push_str(if ass {
+                "\r\n[AssActors]\r\n"
+            } else {
+                "\r\n[SrtActors]\r\n"
+            });
             started = true;
         }
         data.push_str(&format!("{key}={actor}\r\n"));
@@ -85,9 +92,11 @@ pub fn restore(data: &str, rows: &mut [Cue], tc: u64) {
             row.ensure_actor().delivery = value;
         }
     }
+    let ass = rows.first().is_some_and(Cue::is_ass);
+    let section = if ass { "[AssActors]" } else { "[SrtActors]" };
     let actors: HashMap<_, _> = data
         .lines()
-        .skip_while(|l| l.trim() != "[SrtActors]")
+        .skip_while(|l| l.trim() != section)
         .skip(1)
         .take_while(|l| !l.trim_start().starts_with('['))
         .filter_map(|l| l.split_once('='))
@@ -95,9 +104,13 @@ pub fn restore(data: &str, rows: &mut [Cue], tc: u64) {
     if actors.is_empty() {
         return;
     }
-    let ids = keys(rows, tc);
+    let ids = if ass {
+        delivery_keys(rows, tc)
+    } else {
+        keys(rows, tc)
+    };
     for (row, key) in rows.iter_mut().zip(ids) {
-        if !row.is_ass()
+        if (!ass || row.3.as_ref().is_some_and(|e| e.actor.is_empty()))
             && let Some(name) = actors.get(key.as_str())
         {
             row.ensure_actor().actor = name.trim().to_owned();
@@ -201,4 +214,44 @@ fn ass_delivery_survives_centisecond_rounding() {
     restore(&data, &mut read, 0);
     assert_eq!(read[0].delivery(), Delivery::ForcedOnly);
     assert_eq!(read[0].3.as_ref().unwrap().actor, "A");
+}
+
+#[test]
+fn save_as_ass_reopens_with_actors_fn_and_cleared_originals() {
+    use crate::project_files::Project;
+    use std::path::Path;
+    let path = Path::new("episodes/one.vssprj");
+    let mut project = Project::parse(
+        path,
+        "[VisualSubsyncRS]\nSubtitlesFile=old.srt\nSubtitlesVO=a.srt\nSubtitlesVO_2=b.srt",
+    )
+    .unwrap();
+    let mut rows = vec![
+        Cue(1004, 1796, "Sign".into(), None),
+        Cue(1004, 1796, "Hi".into(), None),
+    ];
+    rows[0].ensure_actor().actor = "Anna".into();
+    rows[0].ensure_actor().delivery = Delivery::ForcedOnly;
+    rows[1].ensure_actor().actor = "Jan".into();
+    let (doc, _) = crate::Ass::parse(include_str!("../speakers/default.ass")).unwrap();
+    doc.adopt(&mut rows);
+    project.subs = "episodes/new.ass".into();
+    project.refs[0] = None;
+    let first = Project::parse(path, &project.encode(path)).unwrap();
+    assert_eq!(first.refs, [None, Some("episodes/b.srt".into())]);
+    project.refs[1] = None;
+    let mut data = project.encode(path);
+    append(&mut data, &rows, 0);
+    let reopened = Project::parse(path, &data).unwrap();
+    assert_eq!(reopened.refs, [None, None]);
+    assert_eq!(reopened.subs, project.subs);
+    let (_, mut read) = crate::Ass::parse(&doc.encode(&rows)).unwrap();
+    assert_eq!(read[0].ensure_actor().actor, "Anna");
+    read[0].ensure_actor().actor.clear();
+    read[1].ensure_actor().actor = "Janek".into();
+    restore(&data, &mut read, 0);
+    assert_eq!(read[0].ensure_actor().actor, "Anna");
+    assert_eq!(read[1].ensure_actor().actor, "Janek");
+    assert_eq!(read[0].delivery(), Delivery::ForcedOnly);
+    assert_eq!(read[1].delivery(), Delivery::Regular);
 }

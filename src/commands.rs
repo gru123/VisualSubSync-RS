@@ -495,6 +495,52 @@ impl Editor {
             .source
             .as_ref()
             .ok_or(tr("save_the_translation_first"))?;
+        let mut rows = self.rows.clone();
+        if let Some(row) = rows.get_mut(self.index) {
+            row.3 = self.draft(cx)?.3;
+        }
+        // A converted document must be saved as ASS before changing the project link.
+        if self.ass.is_some() && web::extension(source) != Some("ass") {
+            return Err(tr("converted_to_ass_save_as_a_new_file").into());
+        }
+        let write = self.project_writer(path.clone(), source.clone(), rows)?;
+        let session = self.prefs.session;
+        let task = cx.background_executor().spawn(async move { write() });
+        self.save_pending = true;
+        self.message = tr("drive.wait").into();
+        cx.notify();
+        cx.spawn(async move |weak, cx| {
+            let result = task.await;
+            let _ = weak.update(cx, |this, cx| {
+                this.save_pending = false;
+                cx.notify();
+                if this.prefs.session != session {
+                    return;
+                }
+                match result {
+                    Ok(()) => {
+                        this.nav.legacy = false;
+                        this.project_setup = false;
+                        this.message = tr("project_saved").into();
+                        this.remember(path, cx);
+                    }
+                    Err(error) => {
+                        this.dirty = true;
+                        this.message = i18n::translate(&error).to_owned();
+                    }
+                }
+            });
+        })
+        .detach();
+        Ok(())
+    }
+    // Capture the same subtitle path and metadata that are being written to disk.
+    pub(super) fn project_writer(
+        &self,
+        path: PathBuf,
+        source: PathBuf,
+        rows: Vec<Cue>,
+    ) -> Result<impl FnOnce() -> Result<(), String> + Send + 'static + use<>, String> {
         if !path
             .extension()
             .is_some_and(|s| s.eq_ignore_ascii_case("vssprj"))
@@ -516,7 +562,7 @@ impl Editor {
         let mut project = project_files::Project {
             legacy: false,
             media: self.media.clone(),
-            subs: source.clone(),
+            subs: source,
             refs: self
                 .references
                 .each_ref()
@@ -549,62 +595,21 @@ impl Editor {
         if let Some((_, value)) = project.extra.iter_mut().find(|(k, _)| *k == "Dictionary") {
             *value = format!("{}.dic", self.prefs.dictionary.code);
         }
-        let actors = if self.subtitle_ext() == "srt"
-            || self.rows.iter().any(|r| r.delivery() != Delivery::Regular)
-        {
-            let mut rows = self.rows.clone();
-            if let Some(row) = rows.get_mut(self.index) {
-                row.3 = self.draft(cx)?.3;
-            }
-            Some(rows)
-        } else {
-            None
-        };
-        let session = self.prefs.session;
-        let file = path.clone();
+        let file = path;
         self.prepare_actors();
         let links = self.tm.links.clone();
         let slots = self.actor_slots.borrow().clone();
         let points = self.references.each_ref().map(|r| r.as_ref().map(|v| v.points.clone()).unwrap_or_default());
         let offsets = self.references.each_ref().map(|r| r.as_ref().map_or(0, |v| v.delay.ms));
-        let task = cx.background_executor().spawn(async move {
+        Ok(move || {
             let mut data = project.encode(&file);
-            if let Some(rows) = actors {
-                project_actors::append(&mut data, &rows, project.tc);
-            }
+            project_actors::append(&mut data, &rows, project.tc);
             slots.append(&mut data);
             reference_delay::append(&mut data, offsets);
             reference_tools::append(&mut data, &points);
             translation_memory::append(&mut data, &file, &links);
             save_project_file(&file, original.as_deref(), &data)
-        });
-        self.save_pending = true;
-        self.message = tr("drive.wait").into();
-        cx.notify();
-        cx.spawn(async move |weak, cx| {
-            let result = task.await;
-            let _ = weak.update(cx, |this, cx| {
-                this.save_pending = false;
-                cx.notify();
-                if this.prefs.session != session {
-                    return;
-                }
-                match result {
-                    Ok(()) => {
-                        this.nav.legacy = false;
-                        this.project_setup = false;
-                        this.message = tr("project_saved").into();
-                        this.remember(path, cx);
-                    }
-                    Err(error) => {
-                        this.dirty = true;
-                        this.message = i18n::translate(&error).to_owned();
-                    }
-                }
-            });
         })
-        .detach();
-        Ok(())
     }
     pub fn open_project(&mut self, path: PathBuf, w: &mut Window, cx: &mut Context<Self>) {
         self.project_request += 1;
@@ -721,7 +726,7 @@ impl Editor {
             self.tc = old;
             return Err(e);
         }
-        if !project.legacy && (self.subtitle_ext() == "srt" || data.contains("[ForcedNarratives]"))
+        if !project.legacy
         {
             project_actors::restore(&data, &mut self.rows, tc);
         }

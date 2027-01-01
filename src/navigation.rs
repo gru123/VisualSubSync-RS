@@ -36,6 +36,8 @@ pub(super) const MENUS: [&[(&str, &str)]; 7] = [
         ("recent", "open_recent"),
         ("properties", "project_properties"),
         ("write", "save_project"),
+        ("save", "save"),
+        ("as", "save_as"),
         ("folder", "open_project_folder"),
         ("close", "close"),
         ("", ""),
@@ -45,9 +47,6 @@ pub(super) const MENUS: [&[(&str, &str)]; 7] = [
         ("ref", "open_reference_vo"),
         ("ref2", "open_reference_vo_2"),
         ("media", "open_movie_or_audio"),
-        ("", ""),
-        ("save", "save"),
-        ("as", "save_as"),
         ("", ""),
         ("preset", "load_preset"),
         ("", ""),
@@ -451,7 +450,7 @@ impl Editor {
             "ref" | "ref2" => self.run(ReferenceFile((id == "ref2") as usize), w, cx),
             "as" => self.run(Save, w, cx),
             "save" => {
-                if let Some(path) = self.prefs.source.clone() {
+                if let Some(path) = self.prefs.source.clone().filter(|p| self.ass.is_none() || web::extension(p) == Some("ass")) {
                     self.finish(Save, Some(path), w, cx)
                 } else {
                     self.run(Save, w, cx)
