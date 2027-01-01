@@ -663,16 +663,20 @@ impl Editor {
     }
     fn fetch_project(path: PathBuf) -> Result<ProjectContents, String> {
         let data = project_files::read_document(&path)?;
-        let project = project_files::Project::parse(&path, &data)?;
-        let subs = project.subs.clone();
-
-        let source = project_files::read_document(&subs)?;
+        let mut missing = Vec::new();
+        let mut project = project_files::Project::parse_with_media(&path, &data, |file| {
+            if matches!(file.try_exists(), Ok(false)) {
+                missing.push(file.to_owned());
+                return false;
+            }
+            true
+        })?;
+        let (source, originals) = project.read_tracks(&mut missing)?;
         let mut references = [None, None];
         let offsets = reference_delay::read(&data);
         for (i, p) in project.refs.iter().enumerate() {
-            if let Some(p) = p {
-                let text = project_files::read_document(p)?;
-                let mut rows = web::parse(p, &text)?;
+            if let (Some(p), Some(text)) = (p, originals[i].as_ref()) {
+                let mut rows = web::parse(p, text)?;
                 rows.sort_by_key(|r| r.0);
                 let mut delay = reference_delay::Delay::default();
                 if offsets[i] != 0 {
@@ -690,6 +694,7 @@ impl Editor {
             data,
             project,
             source,
+            missing,
             references,
         })
     }
@@ -704,6 +709,7 @@ impl Editor {
             data,
             project,
             source,
+            missing,
             references,
         } = contents;
         let subs = project.subs;
@@ -712,7 +718,7 @@ impl Editor {
         let old = self.tc;
         self.tc = tc;
         if let Err(e) = self.install(
-            &source,
+            source.as_deref().unwrap_or_default(),
             subs.extension()
                 .is_some_and(|e| e.eq_ignore_ascii_case("ass")),
             subs.file_name()
@@ -734,7 +740,7 @@ impl Editor {
             self.actor_slots.replace(actor_slots::Slots::restore(&data, self.ass.is_some()));
         }
         self.prepare_actors();
-        self.prefs.document(Some(subs));
+        self.prefs.document(source.map(|_| subs));
         let offsets = reference_delay::read(&data);
         for (i, reference) in references.iter().enumerate() {
             if reference.as_ref().is_some_and(|r| r.delay.ms != offsets[i]) {
@@ -823,6 +829,10 @@ impl Editor {
         self.tm.links = translation_memory::links(&data, &path);
         self.remember(path, cx);
         self.reload_memory(cx);
+        if !missing.is_empty() {
+            let files = missing.iter().map(|p| p.display().to_string()).collect::<Vec<_>>();
+            self.message = format!("{} • {}", tr("not_found"), files.join(" • "));
+        }
         if project.legacy {
             let view = cx.weak_entity();
             w.open_alert_dialog(cx, move |a, _, cx| {
@@ -1158,6 +1168,7 @@ impl DialogSize {
 struct ProjectContents {
     data: String,
     project: project_files::Project,
-    source: String,
+    source: Option<String>,
+    missing: Vec<PathBuf>,
     references: [Option<project::Reference>; 2],
 }

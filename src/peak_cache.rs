@@ -136,3 +136,16 @@ fn separate_modes_and_reject_truncation() {
     assert!(read(&path).is_none());
     fs::remove_file(path).unwrap();
 }
+
+#[test]
+#[ignore = "requires ffmpeg"]
+fn rebuild_deleted_peak() {
+    let wav = crate::test_media::MonoWav::new("rebuild");
+    let path = location(&wav.0, Channels::All, 0, WaveFilter::Off).unwrap();
+    let first = load(&wav.0, Channels::All, 0).unwrap();
+    assert!(!first.is_empty());
+    fs::remove_file(&path).unwrap();
+    assert_eq!(load(&wav.0, Channels::All, 0).unwrap(), first);
+    assert_eq!(read(&path), Some(first));
+    fs::remove_file(path).unwrap();
+}

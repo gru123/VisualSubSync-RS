@@ -1,5 +1,6 @@
 # VisualSubSync RS — Development checklist
 
+- ✅ Open projects with missing tracks, keep available originals in their slots and verify waveform cache regeneration.
 - ✅ Start new subtitles with empty text and localize dialogue list (DOCX) defaults in all 13 languages.
 - ✅ Group Save as with the File menu save commands and bind Ctrl+Shift+S.
 - ✅ Clear either original independently in Project properties.

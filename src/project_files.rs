@@ -23,6 +23,17 @@ pub fn read_document(path: &std::path::Path) -> Result<String, String> {
     read_with_encoding(path, None)
 }
 
+// Only an absent linked file is optional. Report permission and decoding errors.
+pub fn read_link(path: &Path) -> Result<Option<String>, String> {
+    match std::fs::read(path) {
+        Ok(bytes) => decode_document(bytes, None)
+            .map(Some)
+            .map_err(|e| format!("{} • {e}", path.display())),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(format!("{} • {e}", path.display())),
+    }
+}
+
 pub fn read_with_encoding(
     path: &std::path::Path,
     manual: Option<&'static encoding_rs::Encoding>,
@@ -254,6 +265,14 @@ pub struct Project {
 }
 impl Project {
     pub fn parse(path: &Path, text: &str) -> Result<Self, String> {
+        Self::parse_with_media(path, text, |_| true)
+    }
+
+    pub fn parse_with_media(
+        path: &Path,
+        text: &str,
+        mut available: impl FnMut(&Path) -> bool,
+    ) -> Result<Self, String> {
         let mut lines = text.trim_start_matches('\u{feff}').lines();
         let header = lines
             .find(|l| l.trim().starts_with('['))
@@ -286,8 +305,10 @@ impl Project {
         let extra = Self::extras(&section);
         Ok(Self {
             legacy,
-            media: file("VideoSource").or_else(|| file("WAVFile")),
-            subs: file("SubtitlesFile").ok_or("SubtitlesFile")?,
+            media: file("VideoSource")
+                .filter(|p| available(p))
+                .or_else(|| file("WAVFile").filter(|p| available(p))),
+            subs: file("SubtitlesFile").unwrap_or_default(),
             tc: time("StartTimeMs").unwrap_or(0),
             filter: num("Filter").filter(|&i| i < 4).unwrap_or(0) as usize,
             track: num("AudioTrack")
@@ -315,6 +336,26 @@ impl Project {
             extra,
         })
     }
+    pub fn read_tracks(
+        &mut self,
+        missing: &mut Vec<PathBuf>,
+    ) -> Result<(Option<String>, [Option<String>; 2]), String> {
+        let mut read = |slot: &mut Option<PathBuf>| {
+            let Some(path) = slot else {
+                return Ok::<_, String>(None);
+            };
+            let text = read_link(path)?;
+            if text.is_none() {
+                missing.push(slot.take().unwrap());
+            }
+            Ok(text)
+        };
+        let mut main = (!self.subs.as_os_str().is_empty()).then(|| self.subs.clone());
+        let source = read(&mut main)?;
+        self.subs = main.unwrap_or_default();
+        Ok((source, [read(&mut self.refs[0])?, read(&mut self.refs[1])?]))
+    }
+
     pub fn extras(section: &str) -> Vec<(&'static str, String)> {
         let get = |key: &str| entry(section, key);
         let mut extra = Vec::new();
@@ -427,4 +468,33 @@ mod format_tests {
         assert_eq!(q.range, None);
         assert!(Project::parse(path, "[other]\nSubtitlesFile=f.srt").is_err());
     }
+}
+
+#[test]
+fn missing_project_links_are_independent() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("episode.vssprj");
+    let text = "[VisualSubsyncRS]\nSubtitlesFile=a.ass\nSubtitlesVO=b.srt\nSubtitlesVO_2=c.srt\nVideoSource=x.mp4\nWAVFile=x.wav";
+    std::fs::write(dir.path().join("c.srt"), "second").unwrap();
+    std::fs::write(dir.path().join("x.wav"), "").unwrap();
+    let mut p = Project::parse_with_media(&path, text, Path::is_file).unwrap();
+    assert_eq!(p.media, Some(dir.path().join("x.wav")));
+    let mut missing = vec![];
+    let (main, refs) = p.read_tracks(&mut missing).unwrap();
+    assert!(main.is_none() && p.subs.as_os_str().is_empty());
+    assert_eq!(refs, [None, Some("second".into())]);
+    assert!(p.refs[0].is_none() && p.refs[1].is_some());
+    assert_eq!(missing.len(), 2);
+    std::fs::write(dir.path().join("a.ass"), "translation").unwrap();
+    let mut p = Project::parse(&path, text).unwrap();
+    assert_eq!(
+        p.read_tracks(&mut missing).unwrap().0.as_deref(),
+        Some("translation")
+    );
+    assert!(read_link(dir.path()).is_err());
+    let mut empty = Project::parse(&path, "[VisualSubsyncRS]").unwrap();
+    assert_eq!(
+        empty.read_tracks(&mut missing).unwrap(),
+        (None, [None, None])
+    );
 }

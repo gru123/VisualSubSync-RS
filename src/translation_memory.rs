@@ -469,7 +469,8 @@ pub(super) fn load(path: &Path) -> Result<Vec<Entry>, String> {
     let mut originals = [vec![], vec![]];
     for (i, file) in p.refs.iter().enumerate() {
         let Some(file) = file else { continue };
-        let mut source = crate::web::parse(file, &read(file)?)
+        let Some(text) = crate::project_files::read_link(file)? else { continue };
+        let mut source = crate::web::parse(file, &text)
             .map_err(|e| format!("{} • {e}", file.display()))?;
         source.sort_by_key(|r| r.0);
         if offsets[i] != 0
