@@ -10,6 +10,9 @@ impl Slots {
         }
         data.push_str("\r\n[ActorShortcuts]\r\n");
         for (i, name) in self.0.iter().enumerate() {
+            if name.is_empty() {
+                continue;
+            }
             data.push_str(&format!("{}={}\r\n", i + 1, name));
         }
     }
@@ -40,22 +43,25 @@ impl Slots {
     }
 
     pub fn fill<'a>(&mut self, names: impl Iterator<Item = &'a str>) {
-        if self.0.len() == 9 {
-            return;
-        }
         let mut counts = BTreeMap::new();
         for name in names.filter(|s| !s.trim().is_empty()) {
             *counts.entry(name).or_insert(0usize) += 1;
         }
+        for name in &mut self.0 {
+            if counts.remove(name.as_str()).is_none() {
+                name.clear();
+            }
+        }
         let mut ranked: Vec<_> = counts.into_iter().collect();
         ranked.sort_by_key(|&(_, count)| std::cmp::Reverse(count));
-        for (name, _) in ranked {
-            if !self.0.iter().any(|s| s == name) {
-                self.0.push(name.to_owned());
-                if self.0.len() == 9 {
-                    break;
-                }
-            }
+        let mut free = ranked.into_iter().map(|(name, _)| name.to_owned());
+        for slot in self.0.iter_mut().filter(|s| s.is_empty()) {
+            let Some(name) = free.next() else { break };
+            *slot = name;
+        }
+        self.0.extend(free.take(9 - self.0.len()));
+        while self.0.last().is_some_and(String::is_empty) {
+            self.0.pop();
         }
     }
 
@@ -103,7 +109,7 @@ mod tests {
         slots.fill(["B", "A", "B", "", "  ", "C"].into_iter());
         assert_eq!(slots.get(1), Some("B"));
         assert_eq!(slots.get(2), Some("A"));
-        slots.fill(["C", "C", "D", "E", "F", "G", "H", "I", "J"].into_iter());
+        slots.fill(["A", "B", "C", "C", "D", "E", "F", "G", "H", "I", "J"].into_iter());
         slots.rename("B", "Bob");
         assert_eq!(slots.get(1), Some("Bob"));
         assert_eq!(slots.get(9), Some("I"));
@@ -118,7 +124,7 @@ mod tests {
         a.append(&mut data);
         data.push_str("[Other]\r\n1=Wrong\r\n");
         let mut saved = Slots::restore(&data, false);
-        saved.fill(["A=B", "A=B", "C"].into_iter());
+        saved.fill(["A=B", "A=B", "C", "Łukasz"].into_iter());
         assert_eq!(saved.get(1), Some("Łukasz"));
         assert_eq!(saved.get(2), Some("A=B"));
         assert_eq!(saved.get(3), Some("C"));
@@ -129,6 +135,22 @@ mod tests {
         assert_eq!(Slots::restore("", false).get(1), None);
     }
 
+    #[test]
+    fn vacancies_keep_other_numbers() {
+        let mut a = Slots::default();
+        a.fill(["A", "B", "C", "D", "E", "F", "G", "H", "I"].into_iter());
+        a.fill(["A", "C", "D", "E", "F", "G", "H", "I", "X", "Y", "Y"].into_iter());
+        assert_eq!(a.get(2), Some("Y"));
+        assert_eq!(a.get(9), Some("I"));
+        a.fill(["A", "C"].into_iter());
+        let mut data = String::new();
+        a.append(&mut data);
+        let mut b = Slots::restore(&data, false);
+        assert_eq!(b.get(2), None);
+        assert_eq!(b.get(3), Some("C"));
+        b.fill(["A", "C", "Z"].into_iter());
+        assert_eq!(b.get(2), Some("Z"));
+    }
     #[test]
     fn prefix_completion() {
         let names = ["STEFANIA", "STEFAN", "ŁUKASZ"].map(String::from);

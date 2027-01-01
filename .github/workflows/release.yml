@@ -137,6 +137,10 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           pattern: release-*
@@ -154,8 +158,8 @@ jobs:
           files=(VisualSubSync-RS-{windows-{x64,arm64}.zip,windows-x64-setup.exe,{macos,linux}-{x64,arm64}.tar.gz,linux-x64.flatpak})
           for f in "${files[@]}"; do test -s "$f"; done
           {
-            echo "Build $GITHUB_SHA. See [system requirements](https://github.com/$GH_REPO/blob/$GITHUB_SHA/README.md#releases)."
-            echo
+            PREVIOUS=$(gh api "repos/$GH_REPO/releases" --jq '[.[] | select(.draft == false)][0].tag_name // empty')
+            PREVIOUS="$PREVIOUS" bash ../.github/notes.sh
             echo '<details><summary>SHA-256</summary>'
             echo
             echo '```'
@@ -169,6 +173,5 @@ jobs:
           elif gh api "repos/$GH_REPO/git/ref/tags/$TAG" >/dev/null 2>&1; then
             echo "Use a fresh tag for a manual release"; exit 1
           fi
-          if [[ "$TAG" == *-* ]]; then flags+=(--prerelease); fi
           gh release create "$TAG" --target "$GITHUB_SHA" --draft "${flags[@]}" --title "VisualSubSync RS $TAG" --notes-file notes.md "${files[@]}"
-          gh release edit "$TAG" --draft=false
+          gh release edit "$TAG" --draft=false --latest

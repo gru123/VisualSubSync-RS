@@ -1,6 +1,8 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod cleanup;
+mod row_order;
+mod startup_project;
 mod commands;
 mod controls;
 use controls::{ToggleStyle, ui_button};
@@ -332,7 +334,17 @@ impl Editor {
         static EMPTY: Cue = Cue(0, 0, String::new(), None);
         self.rows.get(self.index).unwrap_or(&EMPTY)
     }
-    fn load(&self, w: &mut Window, cx: &mut Context<Self>) {
+    fn order_cues(&mut self) {
+        if row_order::by_start(&mut self.rows, |r| r.0, &mut self.index,
+            &mut self.selection.rows, &mut self.raw_times) {
+            self.tm.invalidate();
+            self.nav.search.refresh.set(true);
+            self.refresh_filter();
+            self.scroll_row(self.index);
+        }
+    }
+    fn load(&mut self, w: &mut Window, cx: &mut Context<Self>) {
+        self.order_cues();
         let Cue(a, b, t, event) = self.current();
         self.nav.search.refresh.set(true);
         self.editing.set(false);
@@ -916,6 +928,7 @@ impl Editor {
         w: &mut Window,
         cx: &mut Context<Self>,
     ) -> Result<(), String> {
+        self.order_cues();
         let inferred = path.extension().is_none();
         let ext = self.subtitle_ext();
         if inferred {
@@ -2273,9 +2286,8 @@ fn editor_with_preferences(
             this.load_spelling(cx);
         }
         this.schedule(cx);
-        if this.prefs.reopen
-            && let Some(path) = this.prefs.recent.first().cloned()
-        {
+        let recent = this.prefs.recent.first().filter(|_| this.prefs.reopen).cloned();
+        if let Some(path) = startup_project::choose(std::env::args_os().skip(1).map(PathBuf::from), recent) {
             this.open_project(path, w, cx);
         }
     });

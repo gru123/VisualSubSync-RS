@@ -345,7 +345,7 @@ impl Editor {
         self.refresh_filter();
         self.load(w, cx);
         if !self.rows.is_empty() {
-            self.scroll_row(index);
+            self.scroll_row(self.index);
         }
         w.focus(&self.list_focus, cx);
         Ok(())

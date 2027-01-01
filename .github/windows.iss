@@ -5,6 +5,7 @@ AppVersion={#BuildVersion}
 AppPublisher=gru123
 DefaultDirName={localappdata}\Programs\VisualSubSync RS
 PrivilegesRequired=lowest
+ChangesAssociations=yes
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 SetupIconFile=..\resources\vss.ico
@@ -20,3 +21,9 @@ Source: "..\package\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs cr
 
 [Icons]
 Name: "{userprograms}\VisualSubSync RS"; Filename: "{app}\vss-dark.exe"; WorkingDir: "{app}"
+
+[Registry]
+Root: HKCU; Subkey: "Software\Classes\.vssprj\OpenWithProgids"; ValueType: string; ValueName: "VisualSubSyncRS.Project"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Classes\VisualSubSyncRS.Project"; ValueType: string; ValueData: "VisualSubSync RS Project"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\VisualSubSyncRS.Project\DefaultIcon"; ValueType: string; ValueData: """{app}\vss-dark.exe"",0"
+Root: HKCU; Subkey: "Software\Classes\VisualSubSyncRS.Project\shell\open\command"; ValueType: string; ValueData: """{app}\vss-dark.exe"" ""%1"""

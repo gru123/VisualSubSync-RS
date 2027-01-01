@@ -1218,9 +1218,6 @@ impl Editor {
                 rows.remove(i);
             }
         }
-        if rows.windows(2).any(|p| p[0].0 > p[1].0) {
-            return Err(invalid.into());
-        }
         self.rows[self.index] = draft;
         if rows != self.rows {
             self.stop();

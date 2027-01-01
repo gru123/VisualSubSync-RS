@@ -76,17 +76,12 @@ impl Track {
         }
         let mut shifted = shifted.into_iter();
         let mut result = Vec::with_capacity(original.len());
-        let mut last = 0;
         for row in original {
             let cue = if self.shows(row) {
                 shifted.next()?
             } else {
                 row.clone()
             };
-            if cue.0 < last {
-                return None;
-            }
-            last = cue.0;
             result.push(cue);
         }
         shifted.next().is_none().then_some(result)
@@ -219,7 +214,7 @@ mod tests {
         assert_eq!(forced.after_delete(&rows, 0), Some(1));
     }
     #[test]
-    fn shift_keeps_hidden_times_and_rejects_crossings() {
+    fn shift_keeps_hidden_times_across_crossings() {
         let rows = sample();
         let view = Track(Some(false));
         let mut shifted = vec![rows[0].clone(), rows[3].clone()];
@@ -229,7 +224,11 @@ mod tests {
         assert_eq!(result[1..3], rows[1..3]);
         assert_eq!(result[3].0, 2200);
         shifted[0].0 = 1;
-        assert!(view.shifted_tail(&rows, shifted).is_none());
+        let mut result = view.shifted_tail(&rows, shifted).unwrap();
+        let mut active = 0;
+        crate::row_order::by_start(&mut result, |r| r.0, &mut active, &mut Default::default(), &mut []);
+        assert_eq!(result[0], rows[1]);
+        assert_eq!(result[active].0, 1);
         let forced = Track(Some(true));
         let mut shifted: Vec<_> = forced.rows(&rows).map(|(_, r)| r.clone()).collect();
         shifted[0].0 = 100;

@@ -1,5 +1,10 @@
 # VisualSubSync RS — Development checklist
 
+- ✅ Keep cues, selection and raw times aligned when start times cross.
+- ✅ Open a project passed on launch before considering recent projects and register Windows Open with support.
+- ✅ Reassign vacant project actor shortcuts by frequency without renumbering active actors.
+- ✅ Mark published releases as Latest and include eight download links, installation instructions and a change log.
+
 - ✅ Support Apple Silicon cross-compilation on Intel Macs during ARM runner shortages.
 
 - ✅ Publish eight application packages with checksums in the notes and only GitHub-generated RS source archives.

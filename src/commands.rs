@@ -297,9 +297,6 @@ impl Editor {
                         (row.0,row.1) = rate.align(row.0,row.1);
                     }
                 }
-                if rows.windows(2).any(|p| p[0].0 > p[1].0) {
-                    return Err(tr("the_shift_would_change_subtitle_order").into());
-                }
                 self.stop();
                 self.rows[self.index] = draft;
                 self.checkpoint();

@@ -476,9 +476,6 @@ impl Editor {
         {
             return Err(tr("insufficient_gap_after_previous_subtitle").into());
         }
-        if track.0.is_some() && self.index > 0 && tail[0].0 < self.rows[self.index - 1].0 {
-            return Err(tr("the_shift_would_change_subtitle_order").into());
-        }
         let tail = track.shifted_tail(original, tail)
             .ok_or(tr("the_shift_would_change_subtitle_order"))?;
         if original == tail {
@@ -1406,7 +1403,7 @@ impl Editor {
         self.scroll_row(self.index);
         self.message = format!(
             "#{}  {} – {}",
-            i + 1,
+            self.index + 1,
             self.display_time(a),
             self.display_time(b)
         );
