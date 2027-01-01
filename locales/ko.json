@@ -1,4 +1,11 @@
 {
+  "docx.default.title": "제목:",
+  "docx.default.translator": "번역: XX, 전화: XXX-XXX-XXX",
+  "docx.default.footer_version": "버전: XXX,",
+  "docx.default.footer_text": "대본: XX,",
+  "docx.default.footer_narrator": "내레이션:",
+  "docx.default.card_actors": "자막;제목;FN",
+  "docx.default.highlight_markers": "(생략);(FN)",
   "count.errors": "오류 {n}개",
   "count.errors.one": "오류 {n}개",
   "count.subtitles": "자막 {n}개",

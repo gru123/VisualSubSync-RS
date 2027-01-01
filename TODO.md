@@ -1,5 +1,6 @@
 # VisualSubSync RS — Development checklist
 
+- ✅ Start new subtitles with empty text and localize dialogue list (DOCX) defaults in all 13 languages.
 - ✅ Group Save as with the File menu save commands and bind Ctrl+Shift+S.
 - ✅ Clear either original independently in Project properties.
 - ✅ Apply violet shot zones and boundary snapping with preset-specific offsets and gaps.

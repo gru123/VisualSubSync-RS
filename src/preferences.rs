@@ -37,7 +37,7 @@ pub struct SubtitleRules {
 impl Default for SubtitleRules {
     fn default() -> Self {
         Self {
-            text: "New subtitle".into(),
+            text: String::new(),
             duration: 2000,
             min_ms: 0,
             max_ms: 0,
@@ -54,6 +54,12 @@ impl Default for SubtitleRules {
 }
 
 impl SubtitleRules {
+    fn migrate_text(&mut self, explicit: bool) {
+        if !explicit && matches!(self.text.trim(), "Nowy napis" | "New subtitle") {
+            self.text.clear();
+        }
+    }
+
     pub fn guide(&self, dictionary: &str) -> Option<&'static crate::nf::guides::Guide> {
         if !self.netflix { return None; }
         crate::nf::guides::find(if self.nf_language.is_empty() { dictionary } else { &self.nf_language })
@@ -304,9 +310,10 @@ impl Prefs {
             p.language = serde_json::from_value(v["language"].clone()).unwrap_or_default();
             p.recent = serde_json::from_value(v["recent"].clone()).unwrap_or_default();
             p.recent.truncate(8);
-            if let Ok(rules) = serde_json::from_value::<SubtitleRules>(v["subtitle_rules"].clone())
+            if let Ok(mut rules) = serde_json::from_value::<SubtitleRules>(v["subtitle_rules"].clone())
                 && rules.valid()
             {
+                rules.migrate_text(v["explicit_subtitle_text"] == true);
                 p.rules = rules;
             }
             p.favorites = serde_json::from_value(v["search_favorites"].clone()).unwrap_or_default();
@@ -375,6 +382,7 @@ impl Prefs {
             "wave_options": self.wave,
             "search_favorites": self.favorites,
             "subtitle_rules": self.rules,
+            "explicit_subtitle_text": true,
             "wheel": self.wheel,
             "reopen": self.reopen,
             "check_square": self.check_square,
@@ -1131,6 +1139,19 @@ mod subtitle_rule_tests {
         assert_eq!(rules.gap_ms(Some((25, 1))), 80);
         rules.netflix = false;
         assert_eq!(rules.gap_ms(None), 70);
+    }
+
+    #[test]
+    fn blank_new_subtitle() {
+        let mut rules = SubtitleRules::default();
+        assert_eq!(rules.text, "");
+        for text in ["Nowy napis", "New subtitle", "Custom"] {
+            rules.text = text.into();
+            rules.migrate_text(true);
+            assert_eq!(rules.text, text);
+            rules.migrate_text(false);
+            assert_eq!(rules.text, if text == "Custom" { text } else { "" });
+        }
     }
 
     #[test]

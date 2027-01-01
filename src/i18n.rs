@@ -121,7 +121,7 @@ pub fn translate(input: &str) -> &str {
 }
 
 impl Language {
-    fn translate(self, input: &str) -> &str {
+    pub(crate) fn translate(self, input: &str) -> &str {
         self.catalog()
             .get(input)
             .or_else(|| EN.get(input))

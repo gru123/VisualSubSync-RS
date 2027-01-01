@@ -1,4 +1,11 @@
 {
+  "docx.default.title": "Τίτλος:",
+  "docx.default.translator": "Μετάφραση: XX, τηλ.: XXX-XXX-XXX",
+  "docx.default.footer_version": "Έκδοση: XXX,",
+  "docx.default.footer_text": "Κείμενο: XX,",
+  "docx.default.footer_narrator": "Αφήγηση:",
+  "docx.default.card_actors": "ΚΑΡΤΑ;ΤΙΤΛΟΣ;FN",
+  "docx.default.highlight_markers": "(παραλείφθηκε);(FN)",
   "count.errors": "{n} σφάλματα",
   "count.errors.one": "{n} σφάλμα",
   "count.subtitles": "{n} υπότιτλοι",

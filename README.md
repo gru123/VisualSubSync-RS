@@ -17,6 +17,8 @@ See the [development checklist](TODO.md) for completed work and pending platform
 3. Open **Error report** to inspect issues. Select a result to navigate to its cue. Right-click for available fixes.
 4. Save the subtitles and the project. Keep the original media and reference files accessible.
 
+New subtitles start blank. Set a custom starting text in **Preferences → Subtitle**. The **Dialogue list (DOCX)** form uses the interface language for its document text, title card names and highlight markers. Custom entries persist across language changes.
+
 **File → Save as…** (Ctrl+Shift+S) writes a new subtitle file. An open RS project follows the saved file, including after SRT to ASS conversion. The project keeps forced narrative flags and a backup of actor names. When opening an ASS project, a nonempty actor in the ASS file takes precedence. For a legacy project, save an RS project copy to keep the original project unchanged.
 
 In **File → Project properties**, click **Clear** beside either original to detach it without deleting the file. Save the project to keep this change.

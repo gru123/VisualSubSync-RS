@@ -1,4 +1,11 @@
 {
+  "docx.default.title": "Tytuł:",
+  "docx.default.translator": "Tłumaczenie: XX, tel.: XXX-XXX-XXX",
+  "docx.default.footer_version": "Wersja: XXX,",
+  "docx.default.footer_text": "Tekst: XX,",
+  "docx.default.footer_narrator": "Czytał:",
+  "docx.default.card_actors": "NAPIS;PLANSZA;TYTUŁ;FN",
+  "docx.default.highlight_markers": "(pominięto);(FN)",
   "count.errors": "{n} błędów",
   "count.errors.one": "{n} błąd",
   "count.errors.few": "{n} błędy",

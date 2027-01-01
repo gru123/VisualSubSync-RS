@@ -68,7 +68,7 @@ fn load() -> Result<Config, String> {
     if !path.exists() {
         return Ok(Config::default());
     }
-    serde_json::from_slice(&fs::read(path).map_err(|e| e.to_string())?).map_err(|e| e.to_string())
+    Config::from_settings(&fs::read(path).map_err(|e| e.to_string())?).map_err(|e| e.to_string())
 }
 impl Form {
     fn new(cfg: Config, w: &mut Window, cx: &mut Context<Editor>) -> Self {
@@ -459,6 +459,7 @@ impl Editor {
         self.message = tr("docx.creating").into();
         let saved = tr("saved");
         let warning = tr("docx.settings");
+        let settings_bytes = cfg.settings_bytes().map_err(|e| e.to_string())?;
         let task = cx.background_executor().spawn(async move {
             let write = || -> Result<String, Box<dyn std::error::Error>> {
                 let tmp = tempfile::NamedTempFile::new_in(path.parent().unwrap())?.into_temp_path();
@@ -466,7 +467,7 @@ impl Editor {
                 tmp.persist(&path)?;
                 let mut msg = format!("{saved} {}", path.display());
                 if let Err(e) = fs::create_dir_all(speakers::home()).and_then(|_| {
-                    preferences::write(&settings(), &serde_json::to_vec_pretty(&cfg)?)
+                    preferences::write(&settings(), &settings_bytes)
                 }) {
                     msg.push_str(&format!(" • {warning} • {e}"))
                 }

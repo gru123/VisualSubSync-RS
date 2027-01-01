@@ -1,4 +1,11 @@
 {
+  "docx.default.title": "標題：",
+  "docx.default.translator": "翻譯：XX，電話：XXX-XXX-XXX",
+  "docx.default.footer_version": "版本：XXX，",
+  "docx.default.footer_text": "文稿：XX，",
+  "docx.default.footer_narrator": "旁白：",
+  "docx.default.card_actors": "字幕卡;標題;FN",
+  "docx.default.highlight_markers": "(省略);(FN)",
   "count.errors": "{n} 個錯誤",
   "count.errors.one": "{n} 個錯誤",
   "count.subtitles": "{n} 條字幕",

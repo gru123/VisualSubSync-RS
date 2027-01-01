@@ -1,4 +1,11 @@
 {
+  "docx.default.title": "Título:",
+  "docx.default.translator": "Traducción: XX, tel.: XXX-XXX-XXX",
+  "docx.default.footer_version": "Versión: XXX,",
+  "docx.default.footer_text": "Texto: XX,",
+  "docx.default.footer_narrator": "Narración:",
+  "docx.default.card_actors": "RÓTULO;TÍTULO;FN",
+  "docx.default.highlight_markers": "(omitido);(FN)",
   "count.errors": "{n} errores",
   "count.errors.one": "{n} error",
   "count.subtitles": "{n} subtítulos",

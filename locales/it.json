@@ -1,4 +1,11 @@
 {
+  "docx.default.title": "Titolo:",
+  "docx.default.translator": "Traduzione: XX, tel.: XXX-XXX-XXX",
+  "docx.default.footer_version": "Versione: XXX,",
+  "docx.default.footer_text": "Testo: XX,",
+  "docx.default.footer_narrator": "Voce narrante:",
+  "docx.default.card_actors": "CARTELLO;TITOLO;FN",
+  "docx.default.highlight_markers": "(omesso);(FN)",
   "count.errors": "{n} errori",
   "count.errors.one": "{n} errore",
   "count.subtitles": "{n} sottotitoli",

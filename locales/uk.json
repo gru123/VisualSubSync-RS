@@ -1,4 +1,11 @@
 {
+  "docx.default.title": "Назва:",
+  "docx.default.translator": "Переклад: XX, тел.: XXX-XXX-XXX",
+  "docx.default.footer_version": "Версія: XXX,",
+  "docx.default.footer_text": "Текст: XX,",
+  "docx.default.footer_narrator": "Озвучення:",
+  "docx.default.card_actors": "НАПИС;НАЗВА;FN",
+  "docx.default.highlight_markers": "(пропущено);(FN)",
   "count.errors": "{n} помилок",
   "count.errors.one": "{n} помилка",
   "count.errors.few": "{n} помилки",
