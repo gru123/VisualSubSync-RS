@@ -262,6 +262,15 @@ impl Editor {
                             .child(div().flex_1().min_w_0().truncate().child(model_store::configured().display().to_string())));
                 }
                 1 => {
+                    let v = view.clone();
+                    let configure = Button::new("prefs-sc")
+                        .link()
+                        .h(rems(1.25))
+                        .px_0()
+                        .label(tr("scene_change_safety_zone_offsets"))
+                        .on_click(move |_, w, cx| {
+                            v.update(cx, |this, cx| this.wave_settings(w, cx))
+                        });
                     body = body
                         .child(bar().child(check(24)).child(ui_button("nf-guide", cx).label("Netflix ↗")
                             .on_click(|_, _, cx| cx.open_url("https://partnerhelp.netflixstudios.com/hc/en-us/articles/360051554394-Timed-Text-Style-Guide-Subtitle-Timing-Guidelines"))))
@@ -294,6 +303,7 @@ impl Editor {
                         .child(setting(4, "default_text_for_new_subtitles"))
                         .child(setting(5, "new_subtitle_duration_ms"))
                         .child(setting(10, "minimum_gap_ms"))
+                        .child(bar().child(configure))
                         .child(tr("ignore_in_statistics"))
                         .children((3..6).map(check))
                         .child(tr("dialogue_markers_no_spaces"))
@@ -423,19 +433,9 @@ impl Editor {
                 }
                 8 => body=body.child(js.render(view.downgrade(),&plugin_search,checks.get()[24].then_some(&plugin_rules::NETFLIX),cx)),
                 _ => {
-                    let v = view.clone();
-                    let configure = Button::new("prefs-sc")
-                        .link()
-                        .h(rems(1.25))
-                        .px_0()
-                        .label(tr("wave.configure"))
-                        .tooltip(tr("scene_change_safety_zone_offsets"))
-                        .on_click(move |_, w, cx| {
-                            v.update(cx, |this, cx| this.wave_settings(w, cx))
-                        });
                     body = body
                         .child(wave_palette(wave_colors.clone(),cx))
-                        .child(wave_options(check, configure, width / rem));
+                        .child(wave_options(check, width / rem));
                 }
             }
             if error.get() {
@@ -574,7 +574,7 @@ this.schedule(cx);
 const WAVE_SUBTITLES: [usize; 6] = [13, 14, 15, 11, 16, 9];
 const WAVE_MARKERS: [usize; 4] = [10, 21, 22, 23];
 
-fn wave_options(check: impl Fn(usize) -> Checkbox, configure: Button, width_rem: f32) -> Div {
+fn wave_options(check: impl Fn(usize) -> Checkbox, width_rem: f32) -> Div {
     let stacked = width_rem < 43.;
     let column = |title: &'static str| {
         div()
@@ -590,12 +590,7 @@ fn wave_options(check: impl Fn(usize) -> Checkbox, configure: Button, width_rem:
     let markers = column("wave.markers")
         .child(speakers)
         .child(grid)
-        .child(
-            bar()
-                .w_full()
-                .child(div().flex_1().min_w_0().child(zones))
-                .child(configure),
-        )
+        .child(zones)
         .child(silence);
     div()
         .flex()

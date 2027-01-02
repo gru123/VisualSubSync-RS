@@ -172,90 +172,44 @@ mod wave_tests {
     }
 }
 
-// Keep the full time span of both markers. When the gap covers a violet
-// zone, reserve the middle third of the waveform for the brown overlay.
-pub fn gap_band(zones: &[(u64, u64)], a: u64, b: u64, height: f32, netflix: bool) -> (f32, f32) {
-    // Zone ends are sorted because every cut uses the same offsets.
-    let first = zones.partition_point(|&(_, end)| end <= a);
-    if !netflix && zones.get(first).is_some_and(|&(start, _)| start < b) {
-        (height / 3., height / 3.)
-    } else {
-        (0., height)
-    }
+pub fn preset_bands([before, after, filter]: [u64; 3]) -> ([u64; 2], [u64; 2]) {
+    ([filter, filter], [before, after])
 }
 
-// The cut stays visible even when the subtitle covers its whole safety zone.
 pub fn safety_zones(
     cuts: &[u64],
-    frames: impl Iterator<Item = (u64, u64)>,
-    [before, after, filter]: [u64; 3],
+    [before, after]: [u64; 2],
     base: u64,
     length: u64,
-) -> Vec<(u64, u64)> {
-    if before + after == 0 {
-        return Vec::new();
-    }
-    let mut hidden = vec![false; cuts.len()];
-    if filter > 0 {
-        for (a, b) in frames {
-            if b.saturating_sub(a) <= 2 * filter {
-                continue;
-            }
-            let i = cuts.partition_point(|&t| t <= a + filter);
-            let j = cuts.partition_point(|&t| t < b - filter);
-            hidden[i..j].fill(true);
-        }
-    }
-    cuts.iter()
-        .zip(hidden)
-        .filter_map(|(&t, hide)| {
-            let l = t.saturating_sub(before).max(base);
-            let r = (t + after).min(base + length);
-            (!hide && l < r).then_some((l, r))
-        })
-        .collect()
+) -> impl Iterator<Item = (u64, u64)> + '_ {
+    cuts.iter().filter_map(move |&t| {
+        let l = t.saturating_sub(before).max(base);
+        let r = t.saturating_add(after).min(base + length);
+        (l < r).then_some((l, r))
+    })
 }
 
 #[cfg(test)]
 mod safety_tests {
-    use super::{gap_band, safety_zones};
+    use super::{preset_bands, safety_zones};
 
     #[test]
-    fn spirit_gap_keeps_violet_visible() {
-        let zones = safety_zones(&[2000], [(1000, 1920)].into_iter(), [83, 0, 501], 0, 4000);
-        assert_eq!(zones, [(1917, 2000)]);
-        assert_eq!(gap_band(&zones, 1920, 2000, 300., false), (100., 100.));
-        assert_eq!(gap_band(&zones, 1900, 2000, 300., false), (100., 100.));
-        assert_eq!(gap_band(&zones, 2000, 2080, 300., false), (0., 300.));
-        assert_eq!(gap_band(&zones, 1920, 2000, 300., true), (0., 300.));
-        let hidden = safety_zones(&[2000], [(1000, 3000)].into_iter(), [83, 0, 501], 0, 4000);
-        assert!(hidden.is_empty());
-        assert_eq!(gap_band(&hidden, 1920, 2000, 300., false), (0., 300.));
+    fn independent_bands() {
+        let (violet, brown) = preset_bands([83, 0, 501]);
+        let zones = |band| safety_zones(&[2000], band, 0, 3000).collect::<Vec<_>>();
+        assert_eq!(zones(violet), [(1499, 2501)]);
+        assert_eq!(zones(brown), [(1917, 2000)]);
+        let (violet, brown) = preset_bands([0, 60, 0]);
+        assert!(zones(violet).is_empty());
+        assert_eq!(zones(brown), [(2000, 2060)]);
     }
 
-    #[test]
-    fn boundaries() {
-        let cuts = [1250, 1251, 1749, 1750];
-        let zones = |filter| {
-            safety_zones(
-                &cuts,
-                [(1000, 2000)].into_iter(),
-                [130, 130, filter],
-                0,
-                3000,
-            )
-        };
-        assert_eq!(zones(250), [(1120, 1380), (1620, 1880)]);
-        assert_eq!(zones(0).len(), 4);
-    }
     #[test]
     fn clipped_asymmetric() {
-        let cuts = [980, 2050];
         assert_eq!(
-            safety_zones(&cuts, std::iter::empty(), [100, 40, 0], 1000, 1000),
+            safety_zones(&[980, 2050], [100, 40], 1000, 1000).collect::<Vec<_>>(),
             [(1000, 1020), (1950, 2000)]
         );
-        assert!(safety_zones(&cuts, std::iter::empty(), [0; 3], 1000, 1000).is_empty());
     }
 }
 

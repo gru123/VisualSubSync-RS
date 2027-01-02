@@ -843,7 +843,7 @@
   "start_before_scene_change": "시작 • 전환 전",
   "stop_after_scene_change": "종료 • 전환 후",
   "filter_inside_subtitle": "자막 내부 필터",
-  "click_a_unit_to_change_it_set_filter": "단위를 클릭해 바꾸세요. 필터를 0으로 하면 모든 구역이 표시됩니다.",
+  "click_a_unit_to_change_it_set_filter": "단위를 클릭해 바꾸세요. Netflix 모드가 아닐 때는 필터로 컷 전후의 보라색 영역 너비를 설정합니다.",
   "frames": "프레임",
   "editor_font": "편집기 글꼴",
   "subtitle_list_font": "목록 글꼴",

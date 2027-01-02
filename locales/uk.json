@@ -850,7 +850,7 @@
   "start_before_scene_change": "Початок • до зміни плану",
   "stop_after_scene_change": "Кінець • після зміни плану",
   "filter_inside_subtitle": "Фільтр усередині субтитру",
-  "click_a_unit_to_change_it_set_filter": "Клацніть одиницю, щоб змінити її. Фільтр 0 показує всі зони.",
+  "click_a_unit_to_change_it_set_filter": "Клацніть одиницю, щоб змінити її. Поза режимом Netflix фільтр визначає ширину фіолетової зони з кожного боку склейки.",
   "frames": "кадри",
   "editor_font": "Шрифт редактора",
   "subtitle_list_font": "Шрифт списку субтитрів",

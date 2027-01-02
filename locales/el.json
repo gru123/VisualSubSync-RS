@@ -843,7 +843,7 @@
   "start_before_scene_change": "Αρχή • πριν την αλλαγή πλάνου",
   "stop_after_scene_change": "Τέλος • μετά την αλλαγή πλάνου",
   "filter_inside_subtitle": "Φίλτρο εντός υποτίτλου",
-  "click_a_unit_to_change_it_set_filter": "Κλικ για αλλαγή μονάδας. Με φίλτρο 0 εμφανίζονται όλες οι ζώνες.",
+  "click_a_unit_to_change_it_set_filter": "Κλικ για αλλαγή μονάδας. Εκτός λειτουργίας Netflix, το φίλτρο ορίζει το εύρος της μωβ ζώνης σε κάθε πλευρά της αλλαγής πλάνου.",
   "frames": "καρέ",
   "editor_font": "Γραμματοσειρά επεξεργαστή",
   "subtitle_list_font": "Γραμματοσειρά λίστας υποτίτλων",

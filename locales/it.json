@@ -843,7 +843,7 @@
   "start_before_scene_change": "Inizio • prima del cambio",
   "stop_after_scene_change": "Fine • dopo il cambio",
   "filter_inside_subtitle": "Filtro interno al sottotitolo",
-  "click_a_unit_to_change_it_set_filter": "Fai clic su un’unità per cambiarla. Con filtro 0 si vedono tutte le zone.",
+  "click_a_unit_to_change_it_set_filter": "Fai clic su un’unità per cambiarla. Fuori dalla modalità Netflix, il filtro regola la fascia viola su ciascun lato dello stacco.",
   "frames": "fotogrammi",
   "editor_font": "Font dell’editor",
   "subtitle_list_font": "Font dell’elenco",

@@ -843,7 +843,7 @@
   "start_before_scene_change": "Anfang • vor Einstellungswechsel",
   "stop_after_scene_change": "Ende • nach Einstellungswechsel",
   "filter_inside_subtitle": "Filter im Untertitel",
-  "click_a_unit_to_change_it_set_filter": "Einheit durch Klicken ändern. Filter 0 zeigt alle Zonen.",
+  "click_a_unit_to_change_it_set_filter": "Einheit durch Klicken ändern. Außerhalb des Netflix-Modus bestimmt der Filter die Breite der violetten Zone auf jeder Seite des Schnitts.",
   "frames": "Bilder",
   "editor_font": "Editorschrift",
   "subtitle_list_font": "Schrift der Untertitelliste",

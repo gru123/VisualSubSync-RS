@@ -850,7 +850,7 @@
   "start_before_scene_change": "Początek • przed zmianą",
   "stop_after_scene_change": "Koniec • po zmianie",
   "filter_inside_subtitle": "Filtr wewnątrz napisu",
-  "click_a_unit_to_change_it_set_filter": "Kliknij jednostkę, aby ją zmienić. Filtr 0 pokazuje wszystkie strefy.",
+  "click_a_unit_to_change_it_set_filter": "Kliknij jednostkę, aby ją zmienić. Poza trybem Netflix filtr określa zasięg fioletowej strefy po obu stronach cięcia.",
   "frames": "klatki",
   "editor_font": "Czcionka edytora",
   "subtitle_list_font": "Czcionka listy napisów",

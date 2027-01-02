@@ -843,7 +843,7 @@
   "start_before_scene_change": "Start • before shot change",
   "stop_after_scene_change": "End • after shot change",
   "filter_inside_subtitle": "Filter inside subtitle",
-  "click_a_unit_to_change_it_set_filter": "Click a unit to change it. Set filter to 0 to show all zones.",
+  "click_a_unit_to_change_it_set_filter": "Click a unit to change it. Outside Netflix timing, the filter sets the violet range on each side of the cut.",
   "frames": "frames",
   "editor_font": "Editor font",
   "subtitle_list_font": "Subtitle list font",

@@ -843,7 +843,7 @@
   "start_before_scene_change": "開始 • 切り替え前",
   "stop_after_scene_change": "終了 • 切り替え後",
   "filter_inside_subtitle": "字幕内フィルター",
-  "click_a_unit_to_change_it_set_filter": "単位をクリックすると切り替わります。フィルターを 0 にすると全区間を表示します。",
+  "click_a_unit_to_change_it_set_filter": "単位をクリックすると切り替わります。Netflix モード以外では、フィルターでカットの前後それぞれの紫色の範囲を設定します。",
   "frames": "フレーム",
   "editor_font": "エディターのフォント",
   "subtitle_list_font": "一覧のフォント",

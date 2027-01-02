@@ -843,7 +843,7 @@
   "start_before_scene_change": "開始 • 切換前",
   "stop_after_scene_change": "結束 • 切換後",
   "filter_inside_subtitle": "字幕內濾波",
-  "click_a_unit_to_change_it_set_filter": "點選單位可切換。濾波設為 0 時顯示所有區域。",
+  "click_a_unit_to_change_it_set_filter": "點選單位可切換。非 Netflix 模式下，濾波值決定切點兩側各自的紫色區域寬度。",
   "frames": "影格",
   "editor_font": "編輯器字型",
   "subtitle_list_font": "列表字型",

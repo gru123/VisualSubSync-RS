@@ -843,7 +843,7 @@
   "start_before_scene_change": "Inicio • antes del cambio",
   "stop_after_scene_change": "Final • después del cambio",
   "filter_inside_subtitle": "Filtro dentro del subtítulo",
-  "click_a_unit_to_change_it_set_filter": "Haz clic en una unidad para cambiarla. Con filtro 0 se ven todas las zonas.",
+  "click_a_unit_to_change_it_set_filter": "Haz clic en una unidad para cambiarla. Fuera del modo Netflix, el filtro define el ancho de la zona violeta a cada lado del corte.",
   "frames": "cuadros",
   "editor_font": "Fuente del editor",
   "subtitle_list_font": "Fuente de la lista",

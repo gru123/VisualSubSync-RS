@@ -380,34 +380,21 @@ impl Editor {
         let self_duration = self.timeline.duration();
         let silent = wave.silent;
         let rate = self.streams.fps.map(|r| r.ratio());
-        let timing = self.prefs.rules.timing(rate);
-        let netflix = timing.is_some();
-        let offsets = timing.map_or_else(
-            || super::wave_mouse::offsets_ms(self.prefs.sc_offsets, self.prefs.sc_frames, rate),
-            |nf| nf.zones(),
+        let (violet, brown) = self.prefs.rules.timing(rate).map_or_else(
+            || super::wave_mouse::preset_bands(super::wave_mouse::offsets_ms(
+                self.prefs.sc_offsets, self.prefs.sc_frames, rate,
+            )),
+            |nf| {
+                let [before, after, _] = nf.zones();
+                ([before, after], [nf.gap_ms(), 0])
+            },
         );
-        let gap = timing.map_or_else(
-            || self.prefs.rules.gap_ms(rate), |nf| nf.gap_ms(),
-        );
-        let [before, after, _] = offsets;
-        let left = base.saturating_sub(after);
+        let left = base.saturating_sub(violet[1].max(brown[1]));
         let cuts = if overview {
             vec![]
         } else {
-            self.scenes.visible(left, base + length + before.max(gap) - left)
+            self.scenes.visible(left, base + length + violet[0].max(brown[0]) - left)
         };
-        let zones = if wave.zones {
-            super::wave_mouse::safety_zones(
-                &cuts,
-                frames.iter().map(|r| (r.0, r.1)),
-                offsets,
-                base,
-                length,
-            )
-        } else {
-            Vec::new()
-        };
-        // Only editable ranges participate in scene-change filtering.
         if !overview && let Some(reference) = reference {
             for c in &reference.rows {
                 if let Some((a, b)) = crate::reference_delay::program_range(c, self.tc)
@@ -512,21 +499,12 @@ impl Editor {
                     ));
                 } else {
                     let pos = |t: u64| width * (t as f64 - base as f64) as f32 / length as f32;
-                    for &(a, b) in &zones {
-                        w.paint_quad(fill(
-                            block(pos(a), 0., pos(b) - pos(a), height),
-                            rgba(if netflix { 0x9b8cff1c } else { 0x9b8cff52 }),
-                        ));
-                    }
-                    if wave.zones && gap > 0 {
-                        for &cut in &cuts {
-                            let a = cut.saturating_sub(gap).max(base);
-                            let b = cut.min(base + length);
-                            if b > a {
-                                let (top, band) = super::wave_mouse::gap_band(&zones, a, b, height, netflix);
+                    if wave.zones {
+                        for (band, color) in [(violet, 0x9b8cff1c), (brown, 0xb5793288)] {
+                            for (a, b) in super::wave_mouse::safety_zones(&cuts, band, base, length) {
                                 w.paint_quad(fill(
-                                    block(pos(a), top, pos(b) - pos(a), band),
-                                    rgba(0xb5793288),
+                                    block(pos(a), 0., pos(b) - pos(a), height),
+                                    rgba(color),
                                 ));
                             }
                         }
