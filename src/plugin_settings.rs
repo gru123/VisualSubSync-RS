@@ -1386,7 +1386,6 @@ impl Draft {
             let action = action.get();
             d.centered()
                 .w(px(630.))
-                .title(tr("preset"))
                 .child(panel)
                 .footer(commands::footer(
                     match action {
