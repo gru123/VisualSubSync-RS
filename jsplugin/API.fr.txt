@@ -72,7 +72,7 @@ MinimumBlank — Intervalle minimal en ms entre le Stop d’un sous-titre et le 
 MinimumDuration — Durée minimale d’affichage en ms définie dans les préférences de vérification. Comparez-la à CurrentSub.DurationMs.
 MaximumDuration — Durée maximale d’affichage en ms. Utilisez-la pour limiter la correction proposée.
 CpsTarget — Limite de caractères par seconde. Pour une durée en ms, multipliez le nombre de caractères par 1000 et divisez par DurationMs.
-RsTargetIndex — Indice de compatibilité avec les anciens scripts. RS renvoie actuellement 3. Lisez la cible réelle dans RsTargetX100.
+RsTargetIndex — 0 = Parfait · 1 = Bien · 2 = Un peu rapide · 3 = Rapide, acceptable (RS 23 → 0).
 RsTargetX100 — Vitesse de lecture cible multipliée par 100. RS 20 et RS 23 donnent respectivement 2000 et 2300.
 IsUnicode — Vaut toujours true.
 

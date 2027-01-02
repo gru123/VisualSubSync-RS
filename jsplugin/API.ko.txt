@@ -72,7 +72,7 @@ MinimumBlank — 자막 Stop과 다음 Start의 최소 간격(ms)입니다. Next
 MinimumDuration — 검사 설정의 최소 표시 시간(ms)입니다. CurrentSub.DurationMs와 비교합니다.
 MaximumDuration — 최대 표시 시간(ms)입니다. 수정할 때 상한으로 씁니다.
 CpsTarget — 초당 글자 수 제한입니다. 글자 수에 1000을 곱하고 밀리초 단위의 DurationMs로 나눕니다.
-RsTargetIndex — 이전 스크립트와의 호환용 인덱스입니다. 현재 3을 반환합니다. 실제 목표값은 RsTargetX100에서 읽습니다.
+RsTargetIndex — 0 = 완벽함 · 1 = 좋음 · 2 = 약간 빠름 · 3 = 빠르지만 괜찮음 (RS 23 → 0).
 RsTargetX100 — 목표 읽기 속도의 100배입니다. RS 20이면 2000, RS 23이면 2300입니다.
 IsUnicode — 항상 true입니다.
 

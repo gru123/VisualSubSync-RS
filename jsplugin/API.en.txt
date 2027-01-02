@@ -72,7 +72,7 @@ MinimumBlank — Minimum gap in ms between one subtitle’s Stop and the next St
 MinimumDuration — Lower display duration threshold in ms from checking preferences. Compare with CurrentSub.DurationMs.
 MaximumDuration — Upper display duration threshold in ms. Use it to cap a proposed correction.
 CpsTarget — Characters per second limit. For durations in ms multiply the character count by 1000 and divide by DurationMs.
-RsTargetIndex — Compatibility index for older scripts. RS currently returns 3. Read the actual target from RsTargetX100.
+RsTargetIndex — 0 = Perfect · 1 = Good · 2 = A bit fast · 3 = Fast, acceptable (RS 23 → 0).
 RsTargetX100 — Target reading speed multiplied by 100. RS 20 and RS 23 yield 2000 and 2300 respectively.
 IsUnicode — Always true.
 

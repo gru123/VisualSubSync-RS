@@ -72,7 +72,7 @@ MinimumBlank — Mindestabstand in ms zwischen Stop und nächstem Start. Höchst
 MinimumDuration — Mindestdauer in ms aus den Prüfoptionen. Mit CurrentSub.DurationMs vergleichen.
 MaximumDuration — Höchstdauer in ms als Grenze für Korrekturen.
 CpsTarget — Zeichen pro Sekunde. Zeichenzahl mal 1000 geteilt durch DurationMs.
-RsTargetIndex — Kompatibilitätsindex für alte Skripte, derzeit 3. Zielwert aus RsTargetX100 lesen.
+RsTargetIndex — 0 = Perfekt · 1 = Gut · 2 = Etwas schnell · 3 = Schnell, akzeptabel (RS 23 → 0).
 RsTargetX100 — Ziel-Lesegeschwindigkeit mal 100. RS 20 und 23 ergeben 2000 und 2300.
 IsUnicode — Immer true.
 

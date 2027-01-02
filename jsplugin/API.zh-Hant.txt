@@ -72,7 +72,7 @@ MinimumBlank — 本條字幕的 Stop 與下一條的 Start 之間的最小間�
 MinimumDuration — 檢查設定中的最短顯示時長，單位為毫秒。可與 CurrentSub.DurationMs 比較。
 MaximumDuration — 最長顯示時長，單位為毫秒。可用作修正時長的上限。
 CpsTarget — 每秒字元數上限。時長以毫秒計時，將字元數乘以 1000 再除以 DurationMs。
-RsTargetIndex — 舊指令碼的相容索引。RS 當前返回 3。實際目標值請讀取 RsTargetX100。
+RsTargetIndex — 0 = 完美 · 1 = 良好 · 2 = 略快 · 3 = 偏快，可接受 (RS 23 → 0).
 RsTargetX100 — 目標閱讀速度乘以 100。RS 20 和 RS 23 分別返回 2000 和 2300。
 IsUnicode — 始終為 true。
 

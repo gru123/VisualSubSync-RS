@@ -72,7 +72,7 @@ MinimumBlank — Minimalny odstęp w ms pomiędzy Stop jednego napisu i Start ko
 MinimumDuration — Dolny próg czasu wyświetlania w ms z ustawień kontroli. Porównaj z CurrentSub.DurationMs.
 MaximumDuration — Górny próg czasu wyświetlania w ms. Ogranicz do niego długość proponowanej poprawki.
 CpsTarget — Limit liczby znaków na sekundę. Dla czasu w ms pomnóż liczbę znaków przez 1000 i podziel przez DurationMs.
-RsTargetIndex — Indeks zgodności ze starszymi skryptami. RS zwraca obecnie 3. Wartość docelową odczytaj z RsTargetX100.
+RsTargetIndex — 0 = Idealnie · 1 = Dobrze · 2 = Trochę za szybko · 3 = Szybko, akceptowalnie (RS 23 → 0).
 RsTargetX100 — Docelowa szybkość czytania pomnożona przez 100. Ustawieniom RS 20 i RS 23 odpowiadają wartości 2000 i 2300.
 IsUnicode — Zawsze true.
 

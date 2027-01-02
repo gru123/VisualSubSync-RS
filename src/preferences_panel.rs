@@ -121,6 +121,7 @@ impl Editor {
 
         let js = plugin_settings::Draft::new(self, w, cx);
         let active_js = js.active.clone();
+        let profile_name = Rc::new(Cell::new("Baguette"));
         let plugin_search = js.search_input(w, cx);
         let tab = Rc::new(Cell::new(initial));
         let mode = Rc::new(Cell::new(self.nav.mode));
@@ -267,6 +268,45 @@ impl Editor {
                             .child(div().flex_1().min_w_0().truncate().child(model_store::configured().display().to_string())));
                 }
                 1 => {
+                    let target = js.options.borrow().rs_choice();
+                    let options = js.options.clone();
+                    let speed = controls::dropdown("rs-target", plugin_settings::rs_label(target), false, cx)
+                        .dropdown_menu(move |mut menu, _, _| {
+                            for n in [0, 2, 3, 4, 1] {
+                                let options = options.clone();
+                                menu = menu.item(PopupMenuItem::new(plugin_settings::rs_label(n))
+                                    .checked(target == n).on_click(move |_, w, _| {
+                                        options.borrow_mut().set_rs(n);
+                                        w.refresh();
+                                    }));
+                            }
+                            menu
+                        });
+                    let draft = js.clone();
+                    let inputs = fields.clone();
+                    let modes = units.clone();
+                    let selected = profile_name.clone();
+                    let profiles = controls::dropdown("baguette", selected.get().to_owned(), false, cx)
+                        .dropdown_menu(move |mut menu, _, _| {
+                            for (name, profile) in plugin_settings::profiles() {
+                                let draft = draft.clone();
+                                let inputs = inputs.clone();
+                                let modes = modes.clone();
+                                let selected = selected.clone();
+                                menu = menu.item(PopupMenuItem::new(name.replace('_', " "))
+                                    .on_click(move |_, w, cx| {
+                                        draft.apply_profile(profile);
+                                        selected.set(name.as_str());
+                                        modes.set([false; 3]);
+                                        for (i, value) in [6, 7, 8, 10, 13, 14, 15].into_iter()
+                                            .zip(profile.timing.into_iter().chain(profile.offsets)) {
+                                            inputs[i].update(cx, |field, cx| field.set_value(value.to_string(), w, cx));
+                                        }
+                                        w.refresh();
+                                    }));
+                            }
+                            menu.scrollable(true).max_h(px(380.))
+                        });
                     let unit_width = (commands::label_width(w, tr("frames"), 0.875) + 32.).max(76.);
                     let mut zones = div().flex().flex_col().gap_1().min_w_0()
                         .child(div().text_sm().font_weight(FontWeight::SEMIBOLD)
@@ -335,6 +375,10 @@ impl Editor {
                                     nf.minimum_ms(nf_code.get()=="ja"), l.max))))
                                 .child(div().text_sm().child(tr("nf.hint")))
                         })
+                        .child(bar().flex_wrap()
+                            .child(div().w(px(285.)).child(tr("reading_speed_target_when_extending_subtitles")))
+                            .child(speed)
+                            .when(!checks.get()[24], |row| row.child(tr("preset")).child(profiles)))
                         .child(setting(4, "default_text_for_new_subtitles"))
                         .child(setting(5, "new_subtitle_duration_ms"))
                         .child(setting(10, "minimum_gap_ms"))
@@ -554,7 +598,9 @@ impl Editor {
                     view.update(cx, |this, cx| {
                         let f = flags.get();
                         let p = &mut this.prefs;
-                        let reload = [p.spell, p.symspell, p.check_square] != [f[6], f[7], f[8]];
+                        let dictionary = js.dictionary.get().unwrap_or(p.dictionary);
+                        let reload = dictionary.code != p.dictionary.code || [p.spell, p.symspell, p.check_square] != [f[6], f[7], f[8]];
+                        p.dictionary = dictionary;
                         let frames = units.get();
                         p.sc_frames = [0, 1, 2].map(|i| frames[i].then_some(offsets[i]));
                         let ms = [0, 1, 2].map(|i| if frames[i] { fallback[i] } else { offsets[i] });

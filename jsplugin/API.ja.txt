@@ -72,7 +72,7 @@ MinimumBlank — 字幕の Stop と次の Start の最小間隔（ミリ秒）�
 MinimumDuration — チェック設定の最短表示時間（ミリ秒）です。CurrentSub.DurationMs と比較します。
 MaximumDuration — 最長表示時間（ミリ秒）です。修正時の上限に使います。
 CpsTarget — 1秒あたりの文字数の上限です。文字数を1000倍し、ミリ秒単位の DurationMs で割ります。
-RsTargetIndex — 旧スクリプト用の互換インデックスです。現在は3を返します。実際の目標値は RsTargetX100 から取得します。
+RsTargetIndex — 0 = 最適 · 1 = 良好 · 2 = やや速い · 3 = 速いが許容範囲 (RS 23 → 0).
 RsTargetX100 — 目標読書速度の100倍です。RS 20 は2000、RS 23 は2300です。
 IsUnicode — 常に true です。
 

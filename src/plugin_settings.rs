@@ -19,8 +19,91 @@ pub struct Options {
     pub alt: bool,
     pub hide_scenes: bool,
     pub rs23: bool,
+    pub rs_level: usize,
     pub custom_preset: bool,
 }
+// Keep the original RS 23 flag for saved VSS 2 / Enhanced settings.
+const TARGETS: [(usize, u32); 5] = [(0, 2000), (0, 2300), (1, 2695), (2, 3095), (3, 3495)];
+
+impl Options {
+    pub fn rs_choice(&self) -> usize {
+        if self.rs23 {
+            1
+        } else if (1..=3).contains(&self.rs_level) {
+            self.rs_level + 1
+        } else {
+            0
+        }
+    }
+    pub fn rs_target(&self) -> (usize, u32) {
+        TARGETS[self.rs_choice()]
+    }
+    pub fn set_rs(&mut self, choice: usize) {
+        self.rs23 = choice == 1;
+        self.rs_level = TARGETS[choice].0;
+    }
+}
+
+pub fn rs_label(i: usize) -> String {
+    if i == 1 {
+        return "RS 23 · VSS 2 / Enhanced".into();
+    }
+    let (level, value) = TARGETS[i];
+    let label = tr(["perfect", "good", "a_bit_fast", "fast_acceptable"][level]);
+    format!(
+        "{} · RS {}",
+        label.trim_end_matches(['.', '。']),
+        value as f64 / 100.
+    )
+}
+
+#[derive(serde::Deserialize)]
+pub struct Profile {
+    dictionary: String,
+    pub timing: [u64; 4],
+    pub offsets: [u64; 3],
+    show: bool,
+    rs23: bool,
+    active: BTreeMap<String, bool>,
+    params: plugin_params::Params,
+}
+
+pub fn profiles() -> &'static BTreeMap<String, Profile> {
+    static DATA: std::sync::OnceLock<BTreeMap<String, Profile>> = std::sync::OnceLock::new();
+    DATA.get_or_init(|| {
+        serde_json::from_str(include_str!("baguette.json")).expect("Baguette profiles")
+    })
+}
+
+impl Draft {
+    pub fn apply_profile(&self, profile: &Profile) {
+        let mut opts = self.options.borrow_mut();
+        let mut active = self.active.borrow_mut();
+        if let Some(dict) = spelling::find(&profile.dictionary) {
+            self.dictionary.set(Some(dict));
+            self.lang.set(plugin_rules::language(dict.code));
+        }
+        for (file, enabled) in &profile.active {
+            if *enabled {
+                active.insert(file.clone());
+            } else {
+                active.remove(file);
+            }
+        }
+        for (name, values) in &profile.params {
+            opts.params
+                .entry(name.clone())
+                .or_default()
+                .extend(values.clone());
+        }
+        opts.hide_scenes = !profile.show;
+        if profile.rs23 {
+            opts.set_rs(1);
+        }
+        self.applied.set(true);
+    }
+}
+
 type Shared<T> = Rc<RefCell<T>>;
 #[derive(Clone, Default)]
 pub struct Draft {
@@ -28,7 +111,8 @@ pub struct Draft {
     names: Shared<Vec<(String, String)>>,
     local_files: Shared<BTreeSet<String>>,
     pub active: Shared<BTreeSet<String>>,
-    lang: &'static str,
+    lang: Rc<Cell<&'static str>>,
+    pub dictionary: Rc<Cell<Option<spelling::Dictionary>>>,
     base_params: Rc<Value>,
     metadata_input: Rc<String>,
     pending: Shared<BTreeSet<String>>,
@@ -116,7 +200,9 @@ impl Draft {
         let draft = Self {
             scanning: Rc::new(Cell::new(true)),
             active: Rc::new(RefCell::new(editor.prefs.plugins.clone())),
-            lang: plugin_rules::language(editor.prefs.dictionary.code),
+            lang: Rc::new(Cell::new(plugin_rules::language(
+                editor.prefs.dictionary.code,
+            ))),
             base_params: Rc::new(data["params"].clone()),
             metadata_input: Rc::new(plugin_rules::compact(&data)),
             ..Self::default()
@@ -143,12 +229,17 @@ impl Draft {
             let Ok(task) = cx.update(|w, cx| {
                 w.refresh();
                 cx.background_executor().spawn(async move {
-                    sources.into_iter().map(|(key, src)| {
-                        let info = plugin_rules::metadata(&input, &src, plugins::measure);
-                        (key, info)
-                    }).collect::<BTreeMap<_, _>>()
+                    sources
+                        .into_iter()
+                        .map(|(key, src)| {
+                            let info = plugin_rules::metadata(&input, &src, plugins::measure);
+                            (key, info)
+                        })
+                        .collect::<BTreeMap<_, _>>()
                 })
-            }) else { return };
+            }) else {
+                return;
+            };
             let result = task.await;
             let _ = cx.update(|w, _| {
                 for (key, value) in result {
@@ -195,7 +286,7 @@ impl Draft {
                 if info["error"] == true
                     || !plugin_rules::allowed(
                         &key,
-                        draft.lang,
+                        draft.lang.get(),
                         info,
                         &draft.options.borrow().languages,
                     )
@@ -229,7 +320,7 @@ impl Draft {
         let effective = plugin_rules::effective(
             &self.metadata.borrow(),
             &files,
-            self.lang,
+            self.lang.get(),
             &self.options.borrow().languages,
         );
         if let Some((a, b)) = plugin_rules::conflict(&self.metadata.borrow(), &effective) {
@@ -264,7 +355,7 @@ impl Draft {
         plugin_rules::effective(
             &self.metadata.borrow(),
             &self.active.borrow(),
-            self.lang,
+            self.lang.get(),
             &self.options.borrow().languages,
         )
     }
@@ -318,12 +409,21 @@ impl Draft {
         }
         if names.is_empty() {
             let settings = self.clone();
-            let path = std::env::current_exe().map(|p| p.with_file_name("jsplugin")).unwrap_or_else(|_| "jsplugin".into());
-            return div().flex().flex_col().gap_3()
+            let path = std::env::current_exe()
+                .map(|p| p.with_file_name("jsplugin"))
+                .unwrap_or_else(|_| "jsplugin".into());
+            return div()
+                .flex()
+                .flex_col()
+                .gap_3()
                 .child(format!("{} • {}", tr("not_found"), path.display()))
-                .child(ui_button("new-js", cx).label(tr("js.new")).on_click(move |_,w,cx| {
-                    js_editor::new_script(owner.clone(), settings.clone(), w, cx)
-                }));
+                .child(
+                    ui_button("new-js", cx)
+                        .label(tr("js.new"))
+                        .on_click(move |_, w, cx| {
+                            js_editor::new_script(owner.clone(), settings.clone(), w, cx)
+                        }),
+                );
         }
         let scroll = |body: AnyElement, i: usize| {
             controls::scroll_column(body, &self.scroll[i])
@@ -336,8 +436,8 @@ impl Draft {
             || self.active.borrow().clone(),
             |p| p.select(&self.active.borrow()),
         );
-        let eligible = plugin_rules::eligible(&meta, &files, self.lang, &opts.languages);
-        let effective = plugin_rules::effective(&meta, &files, self.lang, &opts.languages);
+        let eligible = plugin_rules::eligible(&meta, &files, self.lang.get(), &opts.languages);
+        let effective = plugin_rules::effective(&meta, &files, self.lang.get(), &opts.languages);
         let query = search.read(cx).value();
         let title = |i: usize| {
             let (key, fallback) = &names[i];
@@ -384,14 +484,14 @@ impl Draft {
             }
             if !plugin_rules::allowed(
                 key,
-                self.lang,
+                self.lang.get(),
                 meta.get(key).unwrap_or(&Value::Null),
                 &opts.languages,
             ) {
                 Some(format!(
                     "{} ({}) · {}",
                     tr("inactive"),
-                    self.lang,
+                    self.lang.get(),
                     scope(key)
                 ))
             } else {
@@ -595,9 +695,9 @@ impl Draft {
                     }
                 }
             }
-            overrides = plugin_rules::line_overrides(self.lang, &effective, &params);
+            overrides = plugin_rules::line_overrides(self.lang.get(), &effective, &params);
             if let Some(max) = overrides["ParamMaxPerLine"].as_i64() {
-                let leader = if self.lang == "it" {
+                let leader = if self.lang.get() == "it" {
                     plugin_rules::IT
                 } else {
                     plugin_rules::EL
@@ -921,7 +1021,7 @@ impl Draft {
         let state = self.options.borrow();
         let defaults = speed(0);
         [
-            Some(state.rs23 as usize),
+            Some(state.rs_choice()),
             match (wheel, state.alt) {
                 ([0, 1, 2], true) => Some(2),
                 ([0, 1, 2], false) => Some(0),
@@ -987,7 +1087,13 @@ impl Draft {
             let rows: [(&str, &[&str]); 4] = [
                 (
                     "reading_speed_target_when_extending_subtitles",
-                    &["RS 20 · Spirit", "RS 23 · VSS 2 / Enhanced"],
+                    &[
+                        "RS 20 · Spirit",
+                        "RS 23 · VSS 2 / Enhanced",
+                        "good",
+                        "a_bit_fast",
+                        "fast_acceptable",
+                    ],
                 ),
                 (
                     "mouse_wheel",
@@ -1049,8 +1155,12 @@ impl Draft {
                     let change = choose(j);
                     section = section.child(
                         dot_radio(
-                            ("js-choice", i * 3 + j),
-                            tr(label),
+                            ("js-choice", i * 5 + j),
+                            if i == 0 {
+                                rs_label(j)
+                            } else {
+                                tr(label).to_owned()
+                            },
                             choices.get()[i] == Some(j),
                             cx,
                         )
@@ -1074,7 +1184,7 @@ impl Draft {
                     let mut o = opts.borrow_mut();
                     let v = c.get();
                     o.custom_preset = mode.get() == 3;
-                    o.rs23 = v[0] == Some(1);
+                    o.set_rs(v[0].unwrap_or(0));
                     o.hide_scenes = v[2] == Some(1);
                     if let Some(n) = v[1] {
                         o.alt = n == 2;
@@ -1326,4 +1436,34 @@ pub(super) fn pick_rgb(
                 false
             })
     });
+}
+
+#[core::prelude::v1::test]
+fn reading_speed_choices_preserve_existing_settings() {
+    let mut options = Options::default();
+    assert_eq!(options.rs_target(), (0, 2000));
+    options.rs23 = true;
+    assert_eq!(options.rs_target(), (0, 2300));
+    for (i, expected) in [(0, 2000), (1, 2695), (2, 3095), (3, 3495)]
+        .into_iter()
+        .enumerate()
+    {
+        options.set_rs([0, 2, 3, 4][i]);
+        assert_eq!(options.rs_target(), expected);
+    }
+}
+
+#[core::prelude::v1::test]
+fn baguette_profiles_keep_check_thresholds_separate() {
+    assert_eq!(profiles().len(), 14);
+    for profile in profiles().values() {
+        assert!(spelling::find(&profile.dictionary).is_some());
+        assert!(profile.timing[0] <= profile.timing[1]);
+    }
+    let sw = &profiles()["SW4_UK_EN"];
+    assert_eq!(sw.timing, [1000, 5000, 18, 240]);
+    assert_eq!(sw.params["Duration"]["ParamStrictMinDuration"], 800);
+    assert_eq!(sw.offsets, [120, 120, 480]);
+    assert!(!sw.rs23);
+    assert!(profiles()["VSS2_EL"].rs23);
 }

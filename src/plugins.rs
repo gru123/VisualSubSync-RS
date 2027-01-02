@@ -239,6 +239,7 @@ impl Editor {
             &self.prefs.js.params,
         );
         let (cuts, visible) = self.scenes.plugin_data();
+        let (rs_index, rs_value) = self.prefs.js.rs_target();
         json!({
             "speakers": self.voices.plugin_turns(),"format":self.subtitle_ext(),"actors":true,
             "rows":track(rows),"refs":refs,"active":self.index,"selected":self.selection.targets(self.index),
@@ -249,7 +250,7 @@ impl Editor {
                 "AudioTracks":self.streams.audio.iter().map(|a|json!({"Label":a.label,"Codec":a.codec,"Center":a.center,"Channels":a.channels})).collect::<Vec<_>>(),"DurationMs":self.streams.duration_ms,"Fps":fps.map(|f|f.value()),"FpsRatio":ratio,
                 "AspectRatio":self.streams.aspect,"TenBit":self.streams.video_10bit,"AudioTrack":self.track+1,
                 "Channels":self.streams.audio.get(self.track).and_then(|a|a.channels)},
-            "rules":{"MinimumBlank":r.gap_ms(ratio),"MinimumDuration":r.timing(ratio).map_or(r.min_ms, |nf| nf.minimum_ms(japanese)),"MaximumDuration":limits.max,"CpsTarget":limits.cps,"RsTargetIndex":3,"RsTargetX100":if self.prefs.js.rs23{2300}else{2000}},
+            "rules":{"MinimumBlank":r.gap_ms(ratio),"MinimumDuration":r.timing(ratio).map_or(r.min_ms, |nf| nf.minimum_ms(japanese)),"MaximumDuration":limits.max,"CpsTarget":limits.cps,"RsTargetIndex":rs_index,"RsTargetX100":rs_value},
             "colors":self.prefs.js.colors,"params":params,"libs":&plugin_files::bundle().libraries
         })
     }
