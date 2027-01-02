@@ -168,6 +168,7 @@
   "loading_plugin_settings": "Wczytywanie ustawień wtyczek…",
   "languages_2": "Języki",
   "behavior_preset": "Zestaw ustawień działania",
+  "preset.keep": "Wybierz „Brak”, aby zachować bieżące ustawienia. Poniżej możesz je zmienić.",
   "preset": "Zestaw",
   "custom": "Własny",
   "show_scene_changes": "Pokaż zmiany ujęć",

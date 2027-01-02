@@ -40,10 +40,16 @@ For other presets, enable safety zones in **Preferences → WAV display**. In **
 
 For Netflix, brown marks the two frames before a cut. Pale violet marks the surrounding half-second review window. With Netflix timing enabled, starts snap to the cut and ends snap two frames before it. Both edges can also snap to the outer limits, rounded outward to whole frames. Hold Ctrl while dragging and releasing to bypass shot magnets. Frame alignment and overlap protection still apply. Other profiles retain their configured snap radius and safety zones.
 
-## Baguette profiles
+## Preset editor
 
-In **Preferences → Subtitle**, turn off Netflix timing to show the Baguette menu. Choose SW2, SW3 or SW4 with UK or US timing and English or French text, ITASA IT, or VSS2 EL. Review the limits in **Error checking** and the individual checks in **JS plugins**. Click **OK** to save the resulting settings or **Cancel** to discard them. The menu applies a template once. You can edit the values afterwards.
+Open **Preferences → Preset** at the bottom left of any tab. Select one entry. Choosing another entry before confirming replaces the preview. **None** keeps the values you had when you opened the editor. It does not reset preferences.
 
-Profiles set the spelling dictionary (French uses the bundled catalog’s French entry), minimum and maximum durations, CPS, minimum gap, shot visibility and offsets in milliseconds, and the specified plugin switches and parameters. Unspecified options keep their existing values. ITASA and VSS2 select RS 23. SW profiles preserve the current reading speed target. Keyboard shortcuts and mouse controls stay unchanged.
+- **Spirit**, **VSS 2** and **Enhanced** set the mouse wheel, shot visibility, speed check and reading speed target. They leave timing limits and the dictionary alone.
+- **SW2**, **SW3** and **SW4** offer UK and US timing with English or French text. These profiles preserve the reading speed target. **ITASA IT** and **VSS2 EL** select RS 23. These 14 profiles set the dictionary, duration and CPS limits, gap, shot visibility, offsets and specified plugin settings. They leave the mouse alone.
+- **Custom presets** store those timing values, the units for each offset, the dictionary, reading speed, shot visibility, mouse wheel, plugin selection and parameter overrides. Keyboard shortcuts are separate. Netflix timing keeps its own rules. Turn it off to access subtitle and custom profiles.
+
+The reading speed target guides scripts when extending subtitles. Choose Perfect (20), Good (26.95), A bit fast (30.95), Fast, acceptable (34.95) or RS 23. The rating scale stays the same.
+
+Edit values and choose **Save as** to create a named copy. To include plugin changes, first apply a template with **OK**, adjust **JS plugins**, then reopen **Preset** and save. **Replace** updates a personal preset and **Delete** removes it after confirmation. Built-ins are read-only. Confirm the outer Preferences window to persist changes or cancel it to discard them. The button shows the last selected template. Reopening it does not reapply the template over your edits.
 
 A plugin can intentionally use stricter or looser thresholds. For example, SW4 UK EN sets a common minimum duration of 1000 ms and a mandatory Duration check of 800 ms. The reading speed target guides extensions in scripts that use it. It does not redefine the rating scale.

@@ -161,6 +161,7 @@
   "loading_plugin_settings": "Caricamento impostazioni dei plugin…",
   "languages_2": "Lingue",
   "behavior_preset": "Profilo di comportamento",
+  "preset.keep": "Senza un profilo si mantengono le impostazioni attuali. Puoi modificarle qui sotto.",
   "preset": "Profilo",
   "custom": "Personalizzato",
   "show_scene_changes": "Mostra cambi di inquadratura",

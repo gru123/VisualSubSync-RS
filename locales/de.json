@@ -161,6 +161,7 @@
   "loading_plugin_settings": "Plugin-Einstellungen laden…",
   "languages_2": "Sprachen",
   "behavior_preset": "Verhaltensvorlage",
+  "preset.keep": "Ohne Vorlage bleiben die aktuellen Einstellungen erhalten. Sie können sie unten ändern.",
   "preset": "Vorlage",
   "custom": "Benutzerdefiniert",
   "show_scene_changes": "Einstellungswechsel anzeigen",

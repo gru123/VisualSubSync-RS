@@ -533,6 +533,7 @@ pub type Choices = [Option<usize>; 4];
 pub fn preset(n: usize) -> Choices {
     [Some(n.min(1)), Some(n), Some(n.min(1)), Some(n)]
 }
+#[cfg(test)]
 pub fn preset_index(values: Choices) -> usize {
     (0..3).find(|&n| preset(n) == values).unwrap_or(3)
 }

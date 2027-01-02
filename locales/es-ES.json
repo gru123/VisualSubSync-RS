@@ -161,6 +161,7 @@
   "loading_plugin_settings": "Cargando la configuración de complementos…",
   "languages_2": "Idiomas",
   "behavior_preset": "Perfil de comportamiento",
+  "preset.keep": "Sin un perfil se conservan los ajustes actuales. Puedes modificarlos a continuación.",
   "preset": "Perfil",
   "custom": "Personalizado",
   "show_scene_changes": "Mostrar cambios de plano",

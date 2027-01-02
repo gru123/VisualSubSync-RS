@@ -161,6 +161,7 @@
   "loading_plugin_settings": "Chargement des réglages des extensions…",
   "languages_2": "Langues",
   "behavior_preset": "Préréglage de comportement",
+  "preset.keep": "Sans préréglage, les réglages actuels sont conservés et restent modifiables ci-dessous.",
   "preset": "Préréglage",
   "custom": "Personnalisé",
   "show_scene_changes": "Afficher les changements de plan",

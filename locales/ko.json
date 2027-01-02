@@ -161,6 +161,7 @@
   "loading_plugin_settings": "플러그인 설정 불러오는 중…",
   "languages_2": "언어",
   "behavior_preset": "동작 프리셋",
+  "preset.keep": "프리셋을 선택하지 않으면 현재 설정이 유지됩니다. 아래에서 변경할 수 있습니다.",
   "preset": "프리셋",
   "custom": "사용자 지정",
   "show_scene_changes": "컷 전환 표시",

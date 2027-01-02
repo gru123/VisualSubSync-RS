@@ -161,6 +161,7 @@
   "loading_plugin_settings": "プラグイン設定を読み込み中…",
   "languages_2": "言語",
   "behavior_preset": "動作プリセット",
+  "preset.keep": "プリセットなしの場合は現在の設定が保持されます。以下で変更できます。",
   "preset": "プリセット",
   "custom": "カスタム",
   "show_scene_changes": "カット点を表示",

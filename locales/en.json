@@ -161,6 +161,7 @@
   "loading_plugin_settings": "Loading plugin settings…",
   "languages_2": "Languages",
   "behavior_preset": "Behavior preset",
+  "preset.keep": "None keeps your current settings. You can edit them below.",
   "preset": "Preset",
   "custom": "Custom",
   "show_scene_changes": "Show shot changes",

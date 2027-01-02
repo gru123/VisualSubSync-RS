@@ -161,6 +161,7 @@
   "loading_plugin_settings": "正在載入外掛設定…",
   "languages_2": "語言",
   "behavior_preset": "行為預設",
+  "preset.keep": "不選預設時保留目前設定。可在下方修改。",
   "preset": "預設",
   "custom": "自定義",
   "show_scene_changes": "顯示鏡頭切換",

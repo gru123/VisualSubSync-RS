@@ -161,6 +161,7 @@
   "loading_plugin_settings": "正在加载插件设置…",
   "languages_2": "语言",
   "behavior_preset": "行为预设",
+  "preset.keep": "不选预设时保留当前设置。可在下方修改。",
   "preset": "预设",
   "custom": "自定义",
   "show_scene_changes": "显示镜头切换",

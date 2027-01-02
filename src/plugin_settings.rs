@@ -2,6 +2,7 @@ use super::*;
 use gpui_kit::base::Radio;
 use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::color_picker::{ColorPicker, ColorPickerState};
+use gpui_kit::component::menu::{DropdownMenu, PopupMenuItem};
 use serde_json::{Value, json};
 use std::{
     cell::{Cell, RefCell},
@@ -20,7 +21,8 @@ pub struct Options {
     pub hide_scenes: bool,
     pub rs23: bool,
     pub rs_level: usize,
-    pub custom_preset: bool,
+    pub preset: String,
+    saved: BTreeMap<String, Profile>,
 }
 // Keep the original RS 23 flag for saved VSS 2 / Enhanced settings.
 const TARGETS: [(usize, u32); 5] = [(0, 2000), (0, 2300), (1, 2695), (2, 3095), (3, 3495)];
@@ -57,8 +59,14 @@ pub fn rs_label(i: usize) -> String {
     )
 }
 
-#[derive(serde::Deserialize)]
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
 pub struct Profile {
+    #[serde(default)]
+    frames: [bool; 3],
+    #[serde(default)]
+    target: Option<usize>,
+    #[serde(default)]
+    mouse: Option<([usize; 3], bool)>,
     dictionary: String,
     pub timing: [u64; 4],
     pub offsets: [u64; 3],
@@ -71,7 +79,7 @@ pub struct Profile {
 pub fn profiles() -> &'static BTreeMap<String, Profile> {
     static DATA: std::sync::OnceLock<BTreeMap<String, Profile>> = std::sync::OnceLock::new();
     DATA.get_or_init(|| {
-        serde_json::from_str(include_str!("baguette.json")).expect("Baguette profiles")
+        serde_json::from_str(include_str!("subtitle_profiles.json")).expect("subtitle profiles")
     })
 }
 
@@ -82,6 +90,12 @@ impl Draft {
         if let Some(dict) = spelling::find(&profile.dictionary) {
             self.dictionary.set(Some(dict));
             self.lang.set(plugin_rules::language(dict.code));
+        }
+        // User presets capture the entire plugin selection and all overrides.
+        // Built-in templates only change the keys present in the source profile.
+        if profile.target.is_some() {
+            active.clear();
+            opts.params.clear();
         }
         for (file, enabled) in &profile.active {
             if *enabled {
@@ -160,8 +174,29 @@ fn dot_radio(
         )
         .child(div().flex_1().min_w_0().whitespace_normal().child(label))
 }
-fn preset_name(n: usize) -> &'static str {
-    ["Spirit", "VSS 2", "Enhanced", tr("custom")][n]
+const BEHAVIOR: [&str; 3] = ["Spirit", "VSS 2", "Enhanced"];
+
+fn preset_name(key: &str) -> String {
+    if key.is_empty() {
+        tr("none").into()
+    } else {
+        key.replace('_', " ")
+    }
+}
+
+fn preset_keys(netflix: bool) -> impl Iterator<Item = &'static str> {
+    std::iter::once("").chain(BEHAVIOR).chain(
+        profiles()
+            .keys()
+            .filter(move |_| !netflix)
+            .map(String::as_str),
+    )
+}
+
+fn reserved_name<'a>(label: &str, mut saved: impl Iterator<Item = &'a str>) -> bool {
+    let normalized = label.replace('_', " ").to_lowercase();
+    let matches = |key: &str| key.replace('_', " ").to_lowercase() == normalized;
+    preset_keys(false).any(matches) || saved.any(matches)
 }
 
 fn speed(mode: usize) -> [(&'static str, i32); 6] {
@@ -200,6 +235,7 @@ impl Draft {
         let draft = Self {
             scanning: Rc::new(Cell::new(true)),
             active: Rc::new(RefCell::new(editor.prefs.plugins.clone())),
+            dictionary: Rc::new(Cell::new(Some(editor.prefs.dictionary))),
             lang: Rc::new(Cell::new(plugin_rules::language(
                 editor.prefs.dictionary.code,
             ))),
@@ -1041,49 +1077,202 @@ impl Draft {
             }),
         ]
     }
-    fn current_preset(&self, choices: plugin_rules::Choices) -> usize {
-        if self.options.borrow().custom_preset {
-            3
-        } else {
-            plugin_rules::preset_index(choices)
-        }
-    }
-    pub fn preset_label(&self, wheel: [usize; 3]) -> String {
+    pub fn preset_label(&self) -> String {
         format!(
             "{} · {}",
             tr("preset"),
-            preset_name(self.current_preset(self.current_choices(wheel)))
+            preset_name(&self.options.borrow().preset)
         )
     }
-    pub(super) fn presets(&self, wheel: Rc<Cell<[usize; 3]>>, w: &mut Window, cx: &mut App) {
-        let applied = self.applied.clone();
-        let opts = self.options.clone();
+
+    pub(super) fn presets(
+        &self,
+        wheel: Rc<Cell<[usize; 3]>>,
+        inputs: [Entity<InputState>; 16],
+        units: Rc<Cell<[bool; 3]>>,
+        netflix: bool,
+        w: &mut Window,
+        cx: &mut App,
+    ) {
+        let draft = self.clone();
         let initial = self.current_choices(wheel.get());
         let choices = Rc::new(Cell::new(initial));
-        let custom = Rc::new(Cell::new(initial));
-        let mode = Rc::new(Cell::new(self.current_preset(initial)));
-        w.open_dialog(cx, move |d, _, cx| {
-            let mut segments = bar().gap_1().child(tr("preset"));
-            for n in 0..4 {
-                let mode = mode.clone();
-                let c = choices.clone();
-                let custom = custom.clone();
-                segments = segments.child(
-                    ui_button(("js-preset", n), cx)
-                        .label(preset_name(n))
-                        .indicate(mode.get() == n, cx)
-                        .on_click(move |_, w, _| {
-                            mode.set(n);
-                            c.set(if n == 3 {
-                                custom.get()
-                            } else {
-                                plugin_rules::preset(n)
-                            });
-                            w.refresh()
-                        }),
-                );
+        let saved = self.options.borrow().saved.clone();
+        let current = self.options.borrow().preset.clone();
+        let mut keys = preset_keys(netflix).map(str::to_owned).collect::<Vec<_>>();
+        if !netflix {
+            keys.extend(saved.keys().cloned());
+        }
+        let selected = Rc::new(Cell::new(
+            keys.iter().position(|k| k == &current).unwrap_or(0),
+        ));
+        let keys = Rc::new(keys);
+        let picked = Rc::new(Cell::new(false));
+        let action = Rc::new(Cell::new(0usize));
+        let error = Rc::new(Cell::new(""));
+        let name = cx.new(|cx| InputState::new(w, cx).placeholder(tr("preset_name")));
+        let original = [6, 7, 8, 10, 13, 14, 15].map(|i| inputs[i].read(cx).value().to_string());
+        let edits = original
+            .clone()
+            .map(|value| cx.new(|cx| InputState::new(w, cx).default_value(value)));
+        let original_units = units.get();
+        let frame_flags = Rc::new(Cell::new(original_units));
+        let saved = Rc::new(saved);
+        w.open_dialog(cx, move |d, w, cx| {
+            let key = keys[selected.get()].clone();
+            let custom = saved.contains_key(&key);
+            let profile = profiles().get(&key).or_else(|| saved.get(&key)).cloned();
+            let selection = selected.clone();
+            let values = choices.clone();
+            let touched = picked.clone();
+            let items = keys.clone();
+            let user = saved.clone();
+            let fields = edits.clone();
+            let defaults = original.clone();
+            let flags = frame_flags.clone();
+            let reset = action.clone();
+            let clear = error.clone();
+            let selector = controls::dropdown("preset-choice", preset_name(&key), false, cx)
+                .w(px(250.))
+                .dropdown_menu(move |mut menu, _, _| {
+                    for (idx, id) in items.iter().enumerate() {
+                        let selection = selection.clone();
+                        let values = values.clone();
+                        let touched = touched.clone();
+                        let fields = fields.clone();
+                        let reset = reset.clone();
+                        let clear = clear.clone();
+                        let flags = flags.clone();
+                        let mut next = initial;
+                        let mut text = defaults.clone();
+                        let mut units = original_units;
+                        if let Some(n) = BEHAVIOR.iter().position(|&x| x == id) {
+                            next = plugin_rules::preset(n);
+                        } else if let Some(p) = profiles().get(id).or_else(|| user.get(id)) {
+                            next[2] = Some(usize::from(!p.show));
+                            if p.rs23 {
+                                next[0] = Some(1);
+                            }
+                            if let Some(target) = p.target {
+                                next[0] = Some(target.min(4));
+                            }
+                            units = p.frames;
+                            for (field, n) in
+                                text.iter_mut().zip(p.timing.into_iter().chain(p.offsets))
+                            {
+                                *field = n.to_string();
+                            }
+                        }
+                        menu = menu.item(
+                            PopupMenuItem::new(preset_name(id))
+                                .checked(selection.get() == idx)
+                                .on_click(move |_, w, cx| {
+                                    for (field, value) in fields.iter().zip(&text) {
+                                        field.update(cx, |f, cx| f.set_value(value.clone(), w, cx));
+                                    }
+                                    reset.set(0);
+                                    clear.set("");
+                                    flags.set(units);
+                                    selection.set(idx);
+                                    touched.set(true);
+                                    values.set(next);
+                                    w.refresh();
+                                }),
+                        );
+                    }
+                    menu.scrollable(true).max_h(px(380.))
+                });
+            let mut panel = div()
+                .flex()
+                .flex_col()
+                .gap_3()
+                .id("preset-options")
+                .max_h(w.viewport_size().height * 0.68)
+                .overflow_y_scroll()
+                .pr_4()
+                .child(bar().child(tr("preset")).child(selector));
+            if key.is_empty() {
+                panel = panel.child(div().text_sm().child(tr("preset.keep")));
             }
-            let mut panel = div().flex().flex_col().gap_3().child(segments);
+            if !netflix {
+                let mode = action.clone();
+                let mut actions = bar().flex_wrap();
+                for (id, label) in [(1, "save_as"), (2, "replace"), (3, "delete")] {
+                    if id > 1 && !custom {
+                        continue;
+                    }
+                    let mode = mode.clone();
+                    let clear = error.clone();
+                    actions = actions.child(
+                        ui_button(("preset-action", id), cx)
+                            .label(tr(label))
+                            .indicate(mode.get() == id, cx)
+                            .on_click(move |_, w, _| {
+                                mode.set(if mode.get() == id { 0 } else { id });
+                                clear.set("");
+                                w.refresh();
+                            }),
+                    );
+                }
+                panel = panel.child(actions);
+                if action.get() == 1 {
+                    panel = panel
+                        .child(Input::new(&name).aria_label(tr("preset_name")))
+                        .child(
+                            div()
+                                .text_sm()
+                                .child(tr("choose_a_unique_name_confirm_changes_in_preferences")),
+                        );
+                }
+                if action.get() == 3 {
+                    panel = panel.child(format!("{} «{}»?", tr("delete"), key));
+                }
+                if !error.get().is_empty() {
+                    panel = panel.child(tr(error.get()));
+                }
+                if let Some(p) = &profile {
+                    let count = p.active.values().filter(|&&v| v).count();
+                    panel = panel.child(div().text_sm().child(format!(
+                        "{} · {}     {} · ✓ {}   × {}",
+                        tr("dictionary_language"),
+                        p.dictionary,
+                        tr("js_plugins"),
+                        count,
+                        p.active.len() - count
+                    )));
+                }
+                let labels = [
+                    "minimum_duration_ms",
+                    "maximum_duration_ms",
+                    "maximum_cps",
+                    "minimum_gap_ms",
+                    "start_before_scene_change",
+                    "stop_after_scene_change",
+                    "filter_inside_subtitle",
+                ];
+                let mut grid = div().flex().flex_col().flex_none().gap_1();
+                for (i, label) in labels.into_iter().enumerate() {
+                    let unit = if i < 4 {
+                        ""
+                    } else if frame_flags.get()[i - 4] {
+                        tr("frames")
+                    } else {
+                        "ms"
+                    };
+                    grid = grid.child(
+                        bar()
+                            .child(div().flex_1().child(tr(label)))
+                            .child(
+                                div()
+                                    .w(px(95.))
+                                    .child(Input::new(&edits[i]).aria_label(tr(label))),
+                            )
+                            .child(cell(unit, 76.)),
+                    );
+                }
+                panel = panel.child(grid);
+            }
+            let has_profile = profile.is_some();
             let rows: [(&str, &[&str]); 4] = [
                 (
                     "reading_speed_target_when_extending_subtitles",
@@ -1114,15 +1303,15 @@ impl Draft {
                 ),
             ];
             for (i, (title, labels)) in rows.into_iter().enumerate() {
+                if has_profile && (i == 1 || i == 3) {
+                    continue;
+                }
                 let choose = |j: usize| {
                     let c = choices.clone();
-                    let mode = mode.clone();
-                    let custom = custom.clone();
                     move |w: &mut Window| {
                         let mut v = c.get();
                         v[i] = Some(j);
-                        mode.set(3);
-                        custom.set(v);
+
                         c.set(v);
                         w.refresh();
                     }
@@ -1144,6 +1333,7 @@ impl Draft {
                     continue;
                 }
                 let mut section = div()
+                    .flex_none()
                     .flex()
                     .flex_col()
                     .gap_1()
@@ -1169,34 +1359,140 @@ impl Draft {
                 }
                 panel = panel.child(section);
             }
-            let mode = mode.clone();
-            let opts = opts.clone();
+            let draft = draft.clone();
             let wheel = wheel.clone();
             let c = choices.clone();
-            let applied = applied.clone();
+            let inputs = inputs.clone();
+            let units = units.clone();
+            let apply = picked.get();
+            let edits = edits.clone();
+            let flags = frame_flags.get();
+            let name = name.clone();
+            let error = error.clone();
+            let action = action.get();
             d.centered()
-                .w(px(610.))
-                .title(tr("behavior_preset"))
+                .w(px(630.))
+                .title(tr("preset"))
                 .child(panel)
-                .footer(commands::preferences_footer("OK", cx))
-                .on_ok(move |_, _, _| {
-                    applied.set(true);
-                    let mut o = opts.borrow_mut();
+                .footer(commands::footer(
+                    match action {
+                        1 => tr("save"),
+                        2 => tr("replace"),
+                        3 => tr("delete"),
+                        _ => "OK",
+                    },
+                    Some(tr("cancel")),
+                    cx,
+                ))
+                .on_ok(move |_, w, cx| {
                     let v = c.get();
-                    o.custom_preset = mode.get() == 3;
+                    if action == 3 {
+                        let mut o = draft.options.borrow_mut();
+                        o.saved.remove(&key);
+                        if o.preset == key {
+                            o.preset.clear();
+                        }
+                        return true;
+                    }
+                    let label = if action == 1 {
+                        name.read(cx).value().trim().to_owned()
+                    } else {
+                        key.clone()
+                    };
+                    if action == 1
+                        && (label.is_empty()
+                            || label.eq_ignore_ascii_case(tr("none"))
+                            || reserved_name(
+                                &label,
+                                draft.options.borrow().saved.keys().map(String::as_str),
+                            ))
+                    {
+                        error.set("enter_an_unused_name");
+                        w.refresh();
+                        return false;
+                    }
+                    let nums = edits
+                        .each_ref()
+                        .map(|f| f.read(cx).value().trim().parse::<u64>().unwrap_or(u64::MAX));
+                    if !netflix
+                        && (nums.iter().any(|&v| v > 60000)
+                            || nums[2] > 999
+                            || (nums[1] != 0 && nums[0] > nums[1]))
+                    {
+                        error.set("invalid_value");
+                        w.refresh();
+                        return false;
+                    }
+                    if apply && let Some(p) = &profile {
+                        draft.apply_profile(p);
+                        if let Some((map, alt)) = p.mouse
+                            && map.iter().all(|&x| x < 3)
+                        {
+                            wheel.set(map);
+                            draft.options.borrow_mut().alt = alt;
+                        }
+                    }
+                    if !netflix {
+                        units.set(flags);
+                        for (i, value) in [6, 7, 8, 10, 13, 14, 15].into_iter().zip(nums) {
+                            inputs[i]
+                                .update(cx, |field, cx| field.set_value(value.to_string(), w, cx));
+                        }
+                    }
+                    let mut o = draft.options.borrow_mut();
+                    if apply || action != 0 || v != initial {
+                        o.preset = label.clone();
+                    }
                     o.set_rs(v[0].unwrap_or(0));
                     o.hide_scenes = v[2] == Some(1);
-                    if let Some(n) = v[1] {
-                        o.alt = n == 2;
-                        wheel.set(if n == 1 { [1, 0, 2] } else { [0, 1, 2] });
-                    }
-                    if let Some(n) = v[3] {
-                        for (k, x) in speed(n) {
-                            o.params
-                                .entry("Speed".into())
-                                .or_default()
-                                .insert(k.into(), json!(x));
+                    if !has_profile {
+                        if (apply && !key.is_empty()) || v[1] != initial[1] {
+                            if let Some(n) = v[1] {
+                                o.alt = n == 2;
+                                wheel.set(if n == 1 { [1, 0, 2] } else { [0, 1, 2] });
+                            }
                         }
+                        if ((apply && !key.is_empty()) || v[3] != initial[3])
+                            && let Some(n) = v[3]
+                        {
+                            for (k, x) in speed(n) {
+                                o.params
+                                    .entry("Speed".into())
+                                    .or_default()
+                                    .insert(k.into(), json!(x));
+                            }
+                        }
+                    }
+                    if action == 1 || action == 2 {
+                        let [a, b, c, d, e, f, g] = nums;
+                        let snapshot = Profile {
+                            timing: [a, b, c, d],
+                            offsets: [e, f, g],
+                            frames: flags,
+                            target: Some(o.rs_choice()),
+                            rs23: o.rs23,
+                            show: !o.hide_scenes,
+                            dictionary: draft.dictionary.get().map_or("", |d| d.code).to_owned(),
+                            mouse: Some((wheel.get(), o.alt)),
+                            params: o.params.clone(),
+                            active: draft
+                                .names
+                                .borrow()
+                                .iter()
+                                .map(|(file, _)| {
+                                    (file.clone(), draft.active.borrow().contains(file))
+                                })
+                                .chain(
+                                    draft
+                                        .active
+                                        .borrow()
+                                        .iter()
+                                        .cloned()
+                                        .map(|file| (file, true)),
+                                )
+                                .collect(),
+                        };
+                        o.saved.insert(label, snapshot);
                     }
                     true
                 })
@@ -1454,7 +1750,7 @@ fn reading_speed_choices_preserve_existing_settings() {
 }
 
 #[core::prelude::v1::test]
-fn baguette_profiles_keep_check_thresholds_separate() {
+fn subtitle_profiles_keep_check_thresholds_separate() {
     assert_eq!(profiles().len(), 14);
     for profile in profiles().values() {
         assert!(spelling::find(&profile.dictionary).is_some());
@@ -1466,4 +1762,31 @@ fn baguette_profiles_keep_check_thresholds_separate() {
     assert_eq!(sw.offsets, [120, 120, 480]);
     assert!(!sw.rs23);
     assert!(profiles()["VSS2_EL"].rs23);
+}
+
+#[core::prelude::v1::test]
+fn preset_catalog_and_custom_names() {
+    assert_eq!(preset_keys(false).count(), 18);
+    assert_eq!(
+        preset_keys(true).collect::<Vec<_>>(),
+        ["", "Spirit", "VSS 2", "Enhanced"]
+    );
+    for key in ["sw4 uk en", "ITASA_IT", "Enhanced", "żółć"] {
+        assert!(reserved_name(key, ["ŻÓŁĆ"].into_iter()));
+    }
+    assert!(!reserved_name("My series", ["Film"].into_iter()));
+}
+
+#[core::prelude::v1::test]
+fn saved_profile_round_trip() {
+    let mut profile = profiles()["SW4_UK_EN"].clone();
+    profile.target = Some(3);
+    profile.frames = [true, false, false];
+    profile.mouse = Some(([1, 0, 2], false));
+    let copy: Profile = serde_json::from_str(&serde_json::to_string(&profile).unwrap()).unwrap();
+    assert_eq!(copy.params, profile.params);
+    assert_eq!(copy.active, profile.active);
+    assert_eq!(copy.frames, profile.frames);
+    assert_eq!(copy.mouse, profile.mouse);
+    assert_eq!(copy.target, Some(3));
 }
