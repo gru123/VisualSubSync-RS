@@ -127,6 +127,10 @@ impl Editor {
         let timing_space = Rc::new(Cell::new(p.timing_space));
         let wheel = Rc::new(Cell::new(p.wheel));
         let fonts = Rc::new(RefCell::new(p.fonts.clone()));
+        let rate = self.streams.fps.map(|r| r.ratio());
+        let fallback = p.sc_offsets;
+        let units = Rc::new(Cell::new(p.sc_frames.map(|n| n.is_some())));
+        let offset = |i: usize| p.sc_frames[i].unwrap_or(fallback[i]).to_string();
         let fields = [
             p.minutes.to_string(),
             p.sizes[0].to_string(),
@@ -141,6 +145,7 @@ impl Editor {
             p.rules.min_gap.to_string(),
             p.rules.max_wpm.to_string(),
             p.wave.font_px.to_string(),
+            offset(0), offset(1), offset(2),
         ]
         .map(|v| cx.new(|cx| InputState::new(w, cx).default_value(v)));
         let folder = p
@@ -156,7 +161,7 @@ impl Editor {
             commands::DialogSize::new("preferences-size.txt", [890., 410.], [855., 370.], 180., cx);
         let language = if p.rules.nf_language.is_empty() { p.dictionary.code } else { &p.rules.nf_language };
         let nf_code = Rc::new(Cell::new(crate::nf::guides::find(language).map_or("und", |g| g.code)));
-        let nf = crate::nf::Timing::new(self.streams.fps.map(|r| r.ratio()));
+        let nf = crate::nf::Timing::new(rate);
         w.open_dialog(cx, move |d, w, cx| {
             let labels = TABS.map(tr);
             let rem = f32::from(w.rem_size());
@@ -262,15 +267,45 @@ impl Editor {
                             .child(div().flex_1().min_w_0().truncate().child(model_store::configured().display().to_string())));
                 }
                 1 => {
-                    let v = view.clone();
-                    let configure = Button::new("prefs-sc")
-                        .link()
-                        .h(rems(1.25))
-                        .px_0()
-                        .label(tr("scene_change_safety_zone_offsets"))
-                        .on_click(move |_, w, cx| {
-                            v.update(cx, |this, cx| this.wave_settings(w, cx))
-                        });
+                    let unit_width = (commands::label_width(w, tr("frames"), 0.875) + 32.).max(76.);
+                    let mut zones = div().flex().flex_col().gap_1().min_w_0()
+                        .child(div().text_sm().font_weight(FontWeight::SEMIBOLD)
+                            .child(tr("scene_change_safety_zone_offsets")));
+                    for (i, label) in ["start_before_scene_change", "stop_after_scene_change",
+                        "filter_inside_subtitle"].into_iter().enumerate() {
+                        let input = &fields[13 + i];
+                        let mode = units.clone();
+                        let field = input.clone();
+                        let button = ui_button(("sc-units", i), cx)
+                            .w(px(unit_width))
+                            .label(if mode.get()[i] { tr("frames") } else { "ms" })
+                            .on_click(move |_, w, cx| {
+                                let mut flags = mode.get();
+                                let Ok(n) = field.read(cx).value().trim().parse::<u64>() else {
+                                    return;
+                                };
+                                if n > 60000 {
+                                    return;
+                                }
+                                if let Some(rate) = rate {
+                                    let value = wave_mouse::convert_offset(n, !flags[i], rate);
+                                    field.update(cx, |field, cx| field.set_value(value.to_string(), w, cx));
+                                }
+                                flags[i] = !flags[i];
+                                mode.set(flags);
+                                w.refresh();
+                            });
+                        zones = zones.child(bar().w_full()
+                            .child(div().flex_1().min_w_0().child(tr(label)))
+                            .child(div().w(px(100.)).child(Input::new(input).aria_label(tr(label))))
+                            .child(button));
+                    }
+                    let stacked = width / rem < 48.;
+                    let stats = div().flex().flex_col().gap_2().min_w_0()
+                        .when(!stacked, |d| d.flex_1())
+                        .child(div().text_sm().font_weight(FontWeight::SEMIBOLD)
+                            .child(tr("ignore_in_statistics")))
+                        .children((3..6).map(check));
                     body = body
                         .child(bar().child(check(24)).child(ui_button("nf-guide", cx).label("Netflix ↗")
                             .on_click(|_, _, cx| cx.open_url("https://partnerhelp.netflixstudios.com/hc/en-us/articles/360051554394-Timed-Text-Style-Guide-Subtitle-Timing-Guidelines"))))
@@ -303,9 +338,11 @@ impl Editor {
                         .child(setting(4, "default_text_for_new_subtitles"))
                         .child(setting(5, "new_subtitle_duration_ms"))
                         .child(setting(10, "minimum_gap_ms"))
-                        .child(bar().child(configure))
-                        .child(tr("ignore_in_statistics"))
-                        .children((3..6).map(check))
+                        .child(div().flex().flex_none().w_full().gap_4()
+                            .when(stacked, |d| d.flex_col())
+                            .child(zones.when(!stacked, |d| d.w(px(401. + unit_width)))
+                                .child(div().text_xs().child(tr("click_a_unit_to_change_it_set_filter"))))
+                            .child(stats))
                         .child(tr("dialogue_markers_no_spaces"))
                         .child(Input::new(&fields[3]))
                 }
@@ -447,6 +484,7 @@ impl Editor {
             let js=js.clone();
             let active_js=active_js.clone();
             let fields = fields.clone();
+            let units = units.clone();
             let flags = checks.clone();
             let nf_code = nf_code.clone();
             let view = view.clone();
@@ -507,7 +545,8 @@ impl Editor {
                         max_wpm: number(11),
                     };
                     let font_px = number(12);
-                    if !(10..=32).contains(&font_px) || !rules.valid() || markers.contains(char::is_whitespace) {
+                    let offsets = [13, 14, 15].map(number);
+                    if offsets.iter().any(|&n| n > 60000) || !(10..=32).contains(&font_px) || !rules.valid() || markers.contains(char::is_whitespace) {
                         error.set(true);
                         w.refresh();
                         return false;
@@ -516,6 +555,10 @@ impl Editor {
                         let f = flags.get();
                         let p = &mut this.prefs;
                         let reload = [p.spell, p.symspell, p.check_square] != [f[6], f[7], f[8]];
+                        let frames = units.get();
+                        p.sc_frames = [0, 1, 2].map(|i| frames[i].then_some(offsets[i]));
+                        let ms = [0, 1, 2].map(|i| if frames[i] { fallback[i] } else { offsets[i] });
+                        p.sc_offsets = wave_mouse::offsets_ms(ms, p.sc_frames, rate);
                         p.minutes = minutes as u64;
                         p.sizes = [a, b];
                         p.line_counts = f[20];

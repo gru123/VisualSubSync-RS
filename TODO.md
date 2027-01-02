@@ -1,5 +1,6 @@
 # VisualSubSync RS — Development checklist
 
+- ✅ Edit shot offsets inline below Minimum gap and apply or discard them with the other preferences.
 - ✅ Move shot offsets to Subtitle and draw independent brown and violet bands without changing Netflix timing or snapping.
 - ✅ Remember the Windows Whisper device and copy complete speech errors, status messages and individual log entries.
 - ✅ Retry Windows Whisper recognition once in a fresh CPU process after a native Vulkan failure.
