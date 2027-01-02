@@ -1,5 +1,6 @@
 # VisualSubSync RS — Development checklist
 
+- ✅ Retry Windows Whisper recognition once in a fresh CPU process after a native Vulkan failure.
 - ✅ Show JS plugin names before metadata loads, recover missing stock scripts and report an empty catalog.
 - ✅ Search, filter and replace in Text or Actor, respecting the current FN view.
 - ✅ Add optional background release checks, verified downloads and Windows x64 Inno updates on exit.

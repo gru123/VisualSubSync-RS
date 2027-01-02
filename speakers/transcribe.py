@@ -124,7 +124,7 @@ def checked_chunk(decode, pcm, start, end, warnings):
     return first
 
 
-def recognize(dll, path, lang, pcm, vad_path=None):
+def recognize(dll, path, lang, pcm, vad_path=None, *, gpu=False):
     P, I, S = c.c_void_p, c.c_int, c.c_char_p
     def fn(name, ret, *args):
         f = getattr(dll, 'whisper_'+name)
@@ -143,7 +143,6 @@ def recognize(dll, path, lang, pcm, vad_path=None):
     dll._log_callback=log
     fn('log_set',None,logtype,P)(log,None)
     cp = fn('context_default_params_by_ref',c.POINTER(Context))()
-    gpu = os.name == 'nt'
     backend = 'Whisper Vulkan' if gpu else 'Whisper CPU'
     cp.contents.gpu = gpu
     status(backend + ' • loading model')
@@ -186,9 +185,11 @@ def recognize(dll, path, lang, pcm, vad_path=None):
             chunk_start, chunk_end = pos, end
             result=[]
             samples=(c.c_float*((end-pos)*16)).from_buffer(pcm,pos*64)
-            if full(ctx,p,samples,len(samples)):
-                raise RuntimeError('Whisper processing failed')
-            del samples
+            try:
+                if full(ctx,p,samples,len(samples)):
+                    raise RuntimeError('Whisper processing failed')
+            finally:
+                del samples
             for i in range(count(ctx)):
                 raw=text(ctx,i).decode(errors='replace')
                 a=max(pos,pos+10*t0(ctx,i))
@@ -407,20 +408,32 @@ def align(rows, words, pcm):
     return result
 
 
-def load_runtime(cache):
-    if os.name == 'nt':
+def load_runtime(cache, gpu):
+    if gpu:
         archive=fetch(cache,'vulkan-1.9.1.zip',RUNTIME,SHA)
         with zipfile.ZipFile(archive) as z:
             for name in z.namelist():
                 if name.startswith('build/win-x64/') and name.endswith('.dll'):
                     z.extract(name,ROOT)
         status('Loading Vulkan • drivers and Visual C++ x64 required')
+        # A native crash may terminate Python before it can report an exception.
+        (ROOT / 'whisper-gpu.active').touch()
         return c.CDLL(str(ROOT/'build/win-x64/whisper.dll'))
+
+    url = f'https://api.nuget.org/v3-flatcontainer/whisper.net.runtime/{VERSION}/whisper.net.runtime.{VERSION}.nupkg'
+    archive = fetch(cache, 'cpu-1.9.1.zip', url, 'b5224f0dad44d5eb8233e5d83f4333a8a3fccadc77095f50f361f06d65e0736b', 18482556)
+    if os.name == 'nt':
+        status('Loading Whisper CPU')
+        # Never mix Vulkan and CPU DLLs in the same directory.
+        folder = ROOT / 'cpu'
+        with zipfile.ZipFile(archive) as z:
+            for name in z.namelist():
+                if name.startswith('build/win-x64/') and name.endswith('.dll'):
+                    z.extract(name, folder)
+        return c.CDLL(str(folder/'build/win-x64/whisper.dll'))
 
     system = {'linux': 'linux', 'darwin': 'macos'}[sys.platform]
     arch = {'x86_64': 'x64', 'amd64': 'x64', 'arm64': 'arm64', 'aarch64': 'arm64'}[platform.machine().lower()]
-    url = f'https://api.nuget.org/v3-flatcontainer/whisper.net.runtime/{VERSION}/whisper.net.runtime.{VERSION}.nupkg'
-    archive = fetch(cache, 'cpu-1.9.1.zip', url, 'b5224f0dad44d5eb8233e5d83f4333a8a3fccadc77095f50f361f06d65e0736b', 18482556)
     prefix = f'build/{system}-{arch}/'
     ext = '.so' if system == 'linux' else '.dylib'
     # Package names lack the version suffixes from the ELF SONAMEs.
@@ -449,9 +462,12 @@ def main():
         vad_path = fetch(cache, name,
             'https://huggingface.co/ggml-org/whisper-vad/resolve/9ffd54a1e1ee413ddf265af9913beaf518d1639b/'+name,
             '2aa269b785eeb53a82983a20501ddf7c1d9c48e33ab63a41391ac6c9f7fb6987', 885098)
-    dll=load_runtime(cache)
+    gpu = os.name == 'nt' and '--cpu' not in sys.argv[4:]
     with (ROOT/'audio.raw').open('rb') as f, mmap.mmap(f.fileno(),0,access=mmap.ACCESS_COPY) as pcm:
-        words=recognize(dll,path,lang,pcm,vad_path)
+        dll = load_runtime(cache, gpu)
+        words = recognize(dll, path, lang, pcm, vad_path, gpu=gpu)
+        if gpu:
+            (ROOT / 'whisper-gpu.active').unlink(missing_ok=True)
         source=ROOT/'align.json'
         if not words:
             raise ValueError('No speech detected')

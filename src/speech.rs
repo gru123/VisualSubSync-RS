@@ -347,24 +347,48 @@ impl Work {
         ff.args(["-ac", "1", "-ar", "16000", "-f", "f32le"])
             .arg(d.join("audio.raw"));
         speakers::run(ff, d, &self.cancel, &self.status)?;
-        let mut py = command(&python.to_string_lossy());
-        py.arg("-I")
-            .arg(d.join("transcribe.py"))
-            .arg(crate::model_store::root().join("Whisper"))
-            .arg(self.model)
-            .arg(self.lang);
         if self.voxrex {
             put("voxrex.py", include_bytes!("../speakers/voxrex.py"))?;
-            py.arg("--voxrex32");
         }
-        if self.voice_over {
-            py.arg("--voice-over");
-        }
-        if self.vad {
-            py.arg("--vad");
-        }
+        let transcribe = |cpu: bool| {
+            let mut py = command(&python.to_string_lossy());
+            py.arg("-I")
+                .arg(d.join("transcribe.py"))
+                .arg(crate::model_store::root().join("Whisper"))
+                .arg(&self.model)
+                .arg(&self.lang);
+            if self.voxrex {
+                py.arg("--voxrex32");
+            }
+            if self.voice_over {
+                py.arg("--voice-over");
+            }
+            if self.vad {
+                py.arg("--vad");
+            }
+            if cpu {
+                py.arg("--cpu");
+            }
+            speakers::run(py, d, &self.cancel, &self.status)
+        };
         *self.status.lock().unwrap() = "stt.python".into();
-        speakers::run(py, d, &self.cancel, &self.status)?;
+        if let Err(first) = transcribe(false) {
+            if !cfg!(windows) || self.cancel.load(Ordering::Relaxed)
+                || !d.join("whisper-gpu.active").is_file()
+            {
+                return Err(first);
+            }
+            // Discard the failed native process, but keep the decoded clip and speaker turns.
+            let _ = fs::remove_file(d.join("loops.json"));
+            put("status", b"Whisper Vulkan -> CPU")?;
+            transcribe(true).map_err(|e| {
+                if self.cancel.load(Ordering::Relaxed) {
+                    e
+                } else {
+                    format!("CPU • {e} • Vulkan • {first}")
+                }
+            })?;
+        }
         let data = fs::read(d.join("speech.json")).map_err(|e| e.to_string())?;
         let mut lines: Lines = serde_json::from_slice(&data).map_err(|e| e.to_string())?;
         if lines.is_empty()
