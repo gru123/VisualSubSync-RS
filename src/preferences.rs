@@ -204,6 +204,7 @@ pub struct Prefs {
     pub order: usize,
     pub notify_release: bool,
     pub auto_download: bool,
+    pub whisper_device: crate::whisper_device::Device,
     pub reopen: bool,
     pub timing_space: u8,
     pub wheel: [usize; 3],
@@ -326,6 +327,7 @@ impl Prefs {
                 .filter(|n| *n <= 2)
                 .unwrap_or_default() as u8;
             p.notify_release = v["notify_release"] == true;
+            p.whisper_device = serde_json::from_value(v["whisper_device"].clone()).unwrap_or_default();
             p.auto_download = v["auto_download"] == true;
             p.reopen = v["reopen"] == true;
             if let Ok(wheel) = serde_json::from_value::<[usize; 3]>(v["wheel"].clone())
@@ -420,6 +422,7 @@ impl Prefs {
             "guide": self.help_seen,
         });
         settings_json["notify_release"] = self.notify_release.into();
+        settings_json["whisper_device"] = serde_json::json!(self.whisper_device);
         settings_json["auto_download"] = self.auto_download.into();
         settings_json["toolbar_hidden"] = serde_json::json!(self.toolbar_hidden);
         settings_json["toolbar_order"] = serde_json::json!(self.toolbar_order);

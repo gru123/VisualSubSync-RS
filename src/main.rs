@@ -55,6 +55,7 @@ mod search;
 mod setup;
 mod speakers;
 mod speech;
+mod whisper_device;
 mod speech_clip;
 mod speech_languages;
 use gpui_kit::component::scroll::{Scrollbar, ScrollbarMode};
@@ -1866,6 +1867,9 @@ impl Render for Editor {
                                 status_line::single_line(&i18n::message(&self.message))
                             }),
                     )
+                    .when(!self.message.is_empty() && self.timing_hold.is_none(), |row| {
+                        row.child(controls::copy_message("copy-status", i18n::message(&self.message).into_owned(), cx).h(px(20.)))
+                    })
                     .children(self.meters(cx)),
             );
         let editor = div()
@@ -2105,15 +2109,12 @@ impl Render for Editor {
                         .h(px(90.))
                         .overflow_y_scroll()
                         .bg(cx.theme().secondary)
-                        .child(
-                            self.nav
-                                .messages
-                                .iter()
-                                .rev()
-                                .map(|s| i18n::message(s))
-                                .collect::<Vec<_>>()
-                                .join("\n"),
-                        ),
+                        .children(self.nav.messages.iter().rev().enumerate().map(|(i, s)| {
+                            let text = i18n::message(s).into_owned();
+                            bar()
+                                .child(div().flex_1().min_w_0().whitespace_normal().child(text.clone()))
+                                .child(controls::copy_message(("copy-log", i), text, cx).h(px(22.)))
+                        })),
                 )
             })
             .when(self.voices.open && !self.prefs.panel, |d| {

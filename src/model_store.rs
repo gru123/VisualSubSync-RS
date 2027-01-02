@@ -98,7 +98,7 @@ fn choose(w: &mut Window, cx: &mut App, resume: Option<Resume>) {
                 }).detach();
             })).child(ui_button("default-models",cx).label(tr("default")).on_click(move|_,w,_|{*reset.borrow_mut()=speakers::home();default_space.set(paths::free_space(&reset.borrow()));w.refresh()})))
             .when(restart,|d|d.child(div().whitespace_normal().child(tr("changes_take_effect_on_restart_existing_files_stay"))))
-            .when(!error.borrow().is_empty(),|d|d.child(div().text_color(cx.theme().warning).child(error.borrow().clone())))
+            .when(!error.borrow().is_empty(),|d|d.child(div().text_color(cx.theme().warning).child(error.borrow().clone())).child(controls::copy_message("copy-storage-error", error.borrow().clone(), cx)))
             .footer(commands::footer(if restart{tr("save")}else{tr("use_folder")},Some(tr("cancel")),cx))
             .on_ok(move|_,w,cx|{
                 let dir=save.borrow().clone();

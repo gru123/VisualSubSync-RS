@@ -507,7 +507,9 @@ impl Editor {
         .child(bar().child(ui_button("setup-help",cx).label(tr(if s.help{"how_to_use_diarization"}else{"how_to_use_diarization_2"})).on_click(cx.listener(|this,_,_,cx|{this.setup.help=!this.setup.help;cx.notify()}))))
         .when(s.help,|d|d.child(div().whitespace_normal().child(tr("3_choose_a_range_and_click_analyze_select").trim_start_matches("3. "))))
         .child(div().whitespace_normal().child(if !s.error.is_empty(){i18n::translate(&s.error).to_owned()}else{tr(if cancel{"cancelling"}else if busy{msg}else if s.done{"community_1_is_ready"}else{"model_access_will_be_checked_before_downloading_libraries"}).to_owned()}))
-        .child(bar().justify_end().when(!s.done,|d|d.child(ui_button("guide",cx).label(tr("cancel")).disabled(cancel).on_click(cx.listener(|this,_,w,cx|{
+        .child(bar().justify_end()
+            .when(!s.error.is_empty(), |row| row.child(controls::copy_message("copy-setup-error", i18n::translate(&s.error).to_owned(), cx)))
+            .when(!s.done,|d|d.child(ui_button("guide",cx).label(tr("cancel")).disabled(cancel).on_click(cx.listener(|this,_,w,cx|{
             if this.prefs.installing{this.setup.job.0.store(true,Ordering::Relaxed);cx.notify()}else{this.dismiss(w,cx)}
         })))).child(primary))
     }

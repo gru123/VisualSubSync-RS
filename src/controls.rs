@@ -198,3 +198,12 @@ mod tests {
         }
     }
 }
+
+pub(super) fn copy_message(id: impl Into<ElementId>, message: String, cx: &App) -> Button {
+    ui_button(id, cx)
+        .label(tr("copy"))
+        .flex_none()
+        .on_click(move |_, _, cx| {
+            cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(message.clone()))
+        })
+}

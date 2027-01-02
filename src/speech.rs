@@ -10,10 +10,7 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
 };
 use vss_dark::audio::command;
-#[cfg(windows)]
-const RUNTIME: (&str, &str, u64) = ("vulkan-1.9.1.zip", "Whisper Vulkan", 36_867_136);
-#[cfg(not(windows))]
-const RUNTIME: (&str, &str, u64) = ("cpu-1.9.1.zip", "Whisper CPU", 18_482_556);
+use crate::whisper_device::Device;
 const MODELS: &str = include_str!("../speakers/models.json");
 type LanguagePicker = SelectState<SearchableVec<String>>;
 
@@ -84,7 +81,9 @@ impl Downloads {
         vad: bool,
         vox: bool,
         isolate: bool,
+        device: Device,
     ) -> Vec<(String, u64)> {
+        let runtime = device.runtime(cfg!(windows));
         let mut list = Vec::new();
         if let Some(size) = bytes
             && !self.files.contains(&format!("ggml-{model}.bin"))
@@ -92,7 +91,7 @@ impl Downloads {
             list.push((model.to_owned(), size));
         }
         for (needed, file, label, size) in [
-            (true, RUNTIME.0, RUNTIME.1, RUNTIME.2),
+            (true, runtime.0, runtime.1, runtime.2),
             (vad, "ggml-silero-v6.2.0.bin", "Silero VAD", 885_098),
             (vox, "voxrex-fp32.onnx", "VoxRex", 1_262_343_050),
         ] {
@@ -149,13 +148,13 @@ mod progress_tests {
             roformer: (true, false),
             ..Default::default()
         };
-        assert_eq!(d.plan("small", Some(123), true, true, true).len(), 5);
+        assert_eq!(d.plan("small", Some(123), true, true, true, super::Device::Auto).len(), 5);
         d.files.extend(
-            ["ggml-small.bin", super::RUNTIME.0, "ggml-silero-v6.2.0.bin"].map(String::from),
+            ["ggml-small.bin", super::Device::Auto.runtime(cfg!(windows)).0, "ggml-silero-v6.2.0.bin"].map(String::from),
         );
-        assert!(d.plan("small", Some(123), true, false, false).is_empty());
+        assert!(d.plan("small", Some(123), true, false, false, super::Device::Auto).is_empty());
         assert_eq!(
-            d.plan("custom.bin", None, false, false, true),
+            d.plan("custom.bin", None, false, false, true, super::Device::Auto),
             vec![("RoFormer".into(), 912_856_512)]
         );
     }
@@ -295,6 +294,7 @@ impl State {
     }
 }
 struct Work {
+    device: Device,
     voice_over: bool,
     clip: Option<speech_clip::Clip>,
     vad: bool,
@@ -372,8 +372,8 @@ impl Work {
             speakers::run(py, d, &self.cancel, &self.status)
         };
         *self.status.lock().unwrap() = "stt.python".into();
-        if let Err(first) = transcribe(false) {
-            if !cfg!(windows) || self.cancel.load(Ordering::Relaxed)
+        if let Err(first) = transcribe(self.device.cpu(cfg!(windows))) {
+            if !self.device.retry(cfg!(windows), self.cancel.load(Ordering::Relaxed))
                 || !d.join("whisper-gpu.active").is_file()
             {
                 return Err(first);
@@ -656,6 +656,7 @@ impl Editor {
         let cancel = Arc::new(AtomicBool::new(false));
         let status = Arc::new(Mutex::new("FFmpeg • preparing audio".to_owned()));
         let mut job = Work {
+            device: self.prefs.whisper_device,
             voice_over: self.prefs.voice_over && !self.speech.align,
             clip,
             vad: self.speech.vad,
@@ -1063,11 +1064,11 @@ impl Editor {
             .text_color(cx.theme().foreground)
             .track_focus(&self.cinema_focus)
             .when(!self.message.is_empty(), |d| {
-                d.child(
-                    div()
-                        .text_color(cx.theme().warning)
-                        .child(i18n::translate(&self.message).to_owned()),
-                )
+                let message = i18n::message(&self.message).into_owned();
+                d.child(bar()
+                    .child(div().flex_1().min_w_0().whitespace_normal()
+                        .text_color(cx.theme().warning).child(message.clone()))
+                    .child(controls::copy_message("copy-speech-error", message, cx)))
             });
         let panel = panel.when_some(s.clip, |d, (a, b)| {
             d.child(format!(
@@ -1081,6 +1082,7 @@ impl Editor {
             *height = 260.;
             let elapsed = s.started.elapsed();
             let status = s.status.lock().unwrap().clone();
+            let warning = s.diary_warning.lock().unwrap().clone();
             let fraction = stage_progress(&status);
             let mut fill = div()
                 .absolute()
@@ -1109,11 +1111,10 @@ impl Editor {
                         .child(fill),
                 )
                 .child(i18n::translate(&status).to_owned())
-                .child(
-                    div()
-                        .text_color(cx.theme().warning)
-                        .child(s.diary_warning.lock().unwrap().clone()),
-                )
+                .when(!warning.is_empty(), |panel| panel.child(bar()
+                    .child(div().flex_1().min_w_0().whitespace_normal()
+                        .text_color(cx.theme().warning).child(warning.clone()))
+                    .child(controls::copy_message("copy-diary-warning", warning, cx))))
                 .child(
                     ui_button("speech-stop", cx)
                         .tooltip(tr("cancel_audio_analysis"))
@@ -1281,6 +1282,7 @@ impl Editor {
             s.vad,
             swedish && s.voxrex,
             s.roformer && !cached && !clean,
+            self.prefs.whisper_device,
         );
         let needs_setup = s.diarize() && !(reuse && s.reuse) && !s.token_found;
         // The scrollable body keeps the controls reachable on small screens.
@@ -1308,6 +1310,7 @@ impl Editor {
         }
         if s.advanced {
             extent += 32. * (1 + downloads.len()) as f32;
+            if cfg!(windows) && !s.isolate_only { extent += 38.; }
         }
         *height = extent;
         let summary = if downloads.is_empty() {
@@ -1597,6 +1600,11 @@ impl Editor {
         } else {
             tr("create_subtitles_with_word_timings_review_before_applying")
         };
+        let device = self.prefs.whisper_device;
+        let backend = match device {
+            Device::Auto if cfg!(windows) => "Whisper · Auto",
+            _ => device.runtime(cfg!(windows)).1,
+        };
         let advanced = ui_button("speech-advanced", cx)
             .px_0()
             .label(format!(
@@ -1613,10 +1621,26 @@ impl Editor {
                 bar()
                     .child(advanced)
                     .child(div().flex_1())
-                    .child(div().text_color(muted).child(RUNTIME.1)),
+                    .child(div().text_color(muted).child(backend)),
             )
             .when(s.advanced, |p| {
-                p.child(div().text_color(muted).child(hint))
+                p.when(cfg!(windows) && !s.isolate_only, |p| {
+                    let mut choices = segment();
+                    for (id, label, mode) in [
+                        ("whisper-auto", "Auto", Device::Auto),
+                        ("whisper-gpu", "GPU (Vulkan)", Device::Gpu),
+                        ("whisper-cpu", "CPU", Device::Cpu),
+                    ] {
+                        choices = choices.child(ui_button(id, cx).label(label)
+                            .indicate(device == mode, cx)
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.prefs.whisper_device = mode;
+                                this.persist_settings(cx);
+                                cx.notify();
+                            })));
+                    }
+                    p.child(field("device").child(choices))
+                }).child(div().text_color(muted).child(hint))
                     .children(downloads.iter().map(|(label, n)| {
                         bar()
                             .child(label.clone())

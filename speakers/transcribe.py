@@ -490,5 +490,5 @@ if __name__=='__main__':
     try:
         main()
     except Exception as e:
-        status(f'Whisper • {type(e).__name__} • {str(e)[:170]}')
+        status(f'Whisper • {type(e).__name__} • {e}')
         sys.exit(1)

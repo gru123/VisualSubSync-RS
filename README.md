@@ -95,7 +95,8 @@ Public workflow artifacts are accessible to signed-in GitHub users. Extract the 
 
 Download **vss-dark-windows-x64**. Keep the executable, libmpv, Vulkan loader and FFmpeg tools together. Start `vss-dark.exe`. No Rust toolchain is needed. The package includes [FFmpeg essentials](https://github.com/GyanD/codexffmpeg/releases/tag/9.1), [libmpv](https://github.com/shinchiro/mpv-winbuild-cmake/releases/tag/20261210) and the [LunarG Vulkan loader](https://vulkan.lunarg.com/sdk/home).
 
-- Windows Whisper retries a failed native Vulkan run once on the CPU. The first retry downloads a verified 18.5 MB runtime. It reuses the same model, audio selection, silence detection and speaker data. CPU transcription can take longer.
+- Click **Copy** beside a speech error, the status message or a log entry to copy the complete message, including line breaks.
+- In **Speech to text → Advanced → Device** on Windows, choose **Auto** (default), **GPU (Vulkan)** or **CPU**. RS remembers this choice for Whisper. Auto retries a failed native Vulkan run once on the CPU. GPU disables the retry. CPU bypasses Vulkan. The first retry downloads a verified 18.5 MB runtime. It reuses the same model, audio selection, silence detection and speaker data. CPU transcription can take longer.
 - Install the [Microsoft Visual C++ x64 runtime](https://aka.ms/vs/17/release/vc_redist.x64.exe) if missing. Update the graphics driver from Intel, AMD or NVIDIA for Vulkan support. The loader alone cannot provide a GPU driver.
 - For speech helpers that run outside the program directory, add the extracted folder to your user PATH. For one PowerShell session, open that folder and run `$env:Path = "$PWD;$env:Path"` followed by `.\vss-dark.exe`.
 - Windows uses libmpv for native playback. If initialization fails, check the DLLs and driver. FFmpeg and ffplay provide fallback playback.

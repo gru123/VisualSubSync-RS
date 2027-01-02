@@ -260,6 +260,7 @@ impl Editor {
             .child(div().text_sm().child(summary))
             .child(bar().pr(px(16.)).gap_1().child(div().flex_1()).child(div().w(px(68.)).child(tr("form"))).child(div().w(px(110.)).child(tr("result"))).children(["f","m","voice.child"].map(|v|div().w(px(62.)).child(tr(v)))))
             .child(table).child(div().whitespace_normal().child(s.error.clone()))
+            .when(!s.error.is_empty(), |d| d.child(crate::controls::copy_message("copy-voice-error", s.error.clone(), cx)))
             .footer(controls).on_close(move|_,_,_|{let mut s=closing.borrow_mut();s.job.0.store(true,Ordering::Relaxed);s.stop();})
         });
     }
