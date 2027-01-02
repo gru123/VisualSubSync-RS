@@ -61,6 +61,8 @@ pub fn rs_label(i: usize) -> String {
 
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
 pub struct Profile {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    shortcuts: Option<BTreeMap<String, String>>,
     #[serde(default)]
     frames: [bool; 3],
     #[serde(default)]
@@ -1090,6 +1092,7 @@ impl Draft {
         wheel: Rc<Cell<[usize; 3]>>,
         inputs: [Entity<InputState>; 16],
         units: Rc<Cell<[bool; 3]>>,
+        bindings: Shared<BTreeMap<String, String>>,
         netflix: bool,
         w: &mut Window,
         cx: &mut App,
@@ -1241,6 +1244,16 @@ impl Draft {
                         p.active.len() - count
                     )));
                 }
+                if action.get() == 1
+                    || action.get() == 2
+                    || profile.as_ref().is_some_and(|p| p.shortcuts.is_some())
+                {
+                    panel = panel.child(div().text_sm().child(format!(
+                        "✓ {} · {}",
+                        tr("hotkeys"),
+                        tr("normal_timing_edit")
+                    )));
+                }
                 let labels = [
                     "minimum_duration_ms",
                     "maximum_duration_ms",
@@ -1364,6 +1377,7 @@ impl Draft {
             let c = choices.clone();
             let inputs = inputs.clone();
             let units = units.clone();
+            let bindings = bindings.clone();
             let apply = picked.get();
             let edits = edits.clone();
             let flags = frame_flags.get();
@@ -1425,6 +1439,9 @@ impl Draft {
                     }
                     if apply && let Some(p) = &profile {
                         draft.apply_profile(p);
+                        if let Some(map) = &p.shortcuts {
+                            bindings.replace(map.clone());
+                        }
                         if let Some((map, alt)) = p.mouse
                             && map.iter().all(|&x| x < 3)
                         {
@@ -1474,6 +1491,7 @@ impl Draft {
                             show: !o.hide_scenes,
                             dictionary: draft.dictionary.get().map_or("", |d| d.code).to_owned(),
                             mouse: Some((wheel.get(), o.alt)),
+                            shortcuts: Some(bindings.borrow().clone()),
                             params: o.params.clone(),
                             active: draft
                                 .names
@@ -1780,10 +1798,17 @@ fn preset_catalog_and_custom_names() {
 #[core::prelude::v1::test]
 fn saved_profile_round_trip() {
     let mut profile = profiles()["SW4_UK_EN"].clone();
+    assert!(profile.shortcuts.is_none());
+    profile.shortcuts = Some(BTreeMap::from([
+        ("play".into(), "f1".into()),
+        ("timing:play".into(), "f2".into()),
+        ("edit:play".into(), String::new()),
+    ]));
     profile.target = Some(3);
     profile.frames = [true, false, false];
     profile.mouse = Some(([1, 0, 2], false));
     let copy: Profile = serde_json::from_str(&serde_json::to_string(&profile).unwrap()).unwrap();
+    assert_eq!(copy.shortcuts, profile.shortcuts);
     assert_eq!(copy.params, profile.params);
     assert_eq!(copy.active, profile.active);
     assert_eq!(copy.frames, profile.frames);

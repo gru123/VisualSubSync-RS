@@ -46,7 +46,7 @@ Open **Preferences → Preset** at the bottom left of any tab. Select one entry.
 
 - **Spirit**, **VSS 2** and **Enhanced** set the mouse wheel, shot visibility, speed check and reading speed target. They leave timing limits and the dictionary alone.
 - **SW2**, **SW3** and **SW4** offer UK and US timing with English or French text. These profiles preserve the reading speed target. **ITASA IT** and **VSS2 EL** select RS 23. These 14 profiles set the dictionary, duration and CPS limits, gap, shot visibility, offsets and specified plugin settings. They leave the mouse alone.
-- **Custom presets** store those timing values, the units for each offset, the dictionary, reading speed, shot visibility, mouse wheel, plugin selection and parameter overrides. Keyboard shortcuts are separate. Netflix timing keeps its own rules. Turn it off to access subtitle and custom profiles.
+- **Custom presets** store those timing values, the units for each offset, the dictionary, reading speed, shot visibility, mouse wheel, plugin selection and parameter overrides. Saving or replacing a custom preset captures the current Normal, Timing and Edit shortcuts, including cleared bindings. Loading it restores that snapshot without changing the named layouts in Hotkeys. Built-ins and older presets without a snapshot keep your current shortcuts. Netflix timing keeps its own rules. Turn it off to access subtitle and custom profiles.
 
 The reading speed target guides scripts when extending subtitles. Choose Perfect (20), Good (26.95), A bit fast (30.95), Fast, acceptable (34.95) or RS 23. The rating scale stays the same.
 

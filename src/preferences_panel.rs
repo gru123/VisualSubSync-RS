@@ -505,11 +505,12 @@ impl Editor {
                     let wheel = wheel.clone();
                     let inputs = fields.clone();
                     let modes = units.clone();
+                    let bindings = hotkeys.map.clone();
                     let netflix = flags.get()[24];
                     let presets = ui_button("js-presets", cx)
                         .border_1().border_color(controls::overlay(cx,0.25))
                         .label(draft.preset_label())
-                        .on_click(move |_, w, cx| draft.presets(wheel.clone(), inputs.clone(), modes.clone(), netflix, w, cx));
+                        .on_click(move |_, w, cx| draft.presets(wheel.clone(), inputs.clone(), modes.clone(), bindings.clone(), netflix, w, cx));
                     let ok = "OK";
                     bar().w_full().flex_wrap()
                         .child(presets)

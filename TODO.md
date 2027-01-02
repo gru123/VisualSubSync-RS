@@ -1,5 +1,6 @@
 # VisualSubSync RS — Development checklist
 
+- ✅ Save and restore all three hotkey modes in personal presets while preserving older layouts.
 - ✅ Combine preset selection and reading speed in one editor with named copies, updates and deletion.
 - ✅ Add 14 subtitle profiles and selectable reading speed targets for JavaScript extensions.
 - ✅ Edit shot offsets inline below Minimum gap and apply or discard them with the other preferences.
