@@ -1,5 +1,6 @@
 # VisualSubSync RS — Development checklist
 
+- ✅ Keep violet shot safety zones visible when the minimum gap overlaps them outside Netflix timing.
 - ✅ Remember the Windows Whisper device and copy complete speech errors, status messages and individual log entries.
 - ✅ Retry Windows Whisper recognition once in a fresh CPU process after a native Vulkan failure.
 - ✅ Show JS plugin names before metadata loads, recover missing stock scripts and report an empty catalog.

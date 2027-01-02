@@ -380,11 +380,13 @@ impl Editor {
         let self_duration = self.timeline.duration();
         let silent = wave.silent;
         let rate = self.streams.fps.map(|r| r.ratio());
-        let offsets = self.prefs.rules.timing(rate).map_or_else(
+        let timing = self.prefs.rules.timing(rate);
+        let netflix = timing.is_some();
+        let offsets = timing.map_or_else(
             || super::wave_mouse::offsets_ms(self.prefs.sc_offsets, self.prefs.sc_frames, rate),
             |nf| nf.zones(),
         );
-        let gap = self.prefs.rules.timing(rate).map_or_else(
+        let gap = timing.map_or_else(
             || self.prefs.rules.gap_ms(rate), |nf| nf.gap_ms(),
         );
         let [before, after, _] = offsets;
@@ -510,10 +512,10 @@ impl Editor {
                     ));
                 } else {
                     let pos = |t: u64| width * (t as f64 - base as f64) as f32 / length as f32;
-                    for (a, b) in zones {
+                    for &(a, b) in &zones {
                         w.paint_quad(fill(
                             block(pos(a), 0., pos(b) - pos(a), height),
-                            rgba(0x9b8cff1c),
+                            rgba(if netflix { 0x9b8cff1c } else { 0x9b8cff52 }),
                         ));
                     }
                     if wave.zones && gap > 0 {
@@ -521,8 +523,9 @@ impl Editor {
                             let a = cut.saturating_sub(gap).max(base);
                             let b = cut.min(base + length);
                             if b > a {
+                                let (top, band) = super::wave_mouse::gap_band(&zones, a, b, height, netflix);
                                 w.paint_quad(fill(
-                                    block(pos(a), 0., pos(b) - pos(a), height),
+                                    block(pos(a), top, pos(b) - pos(a), band),
                                     rgba(0xb5793288),
                                 ));
                             }
